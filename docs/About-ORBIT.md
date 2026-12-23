@@ -32,7 +32,7 @@ For ORBIT's new systems, I've taken care not to copy code from other mod reposit
 
 That experience changed how I approach sharing my work: check permissions first, be clear about what comes from other projects, and own my mistakes. The credits are part of that history.
 
-**ORBIT 3.0 is a very different mod from its first release.** Everything has been rebuilt except Phobos's advection system, and many custom features have been added along the way. Please judge ORBIT for what it is today, rather than for its first version or how it started.
+**ORBIT 3.0** [the SPT 4.1 version] **is a very different mod from its first release.** Everything has been rebuilt except Phobos's advection system, and many custom features have been added along the way. Please judge ORBIT for what it is today, rather than for its first version or how it started.
 
 ## Credits & support
 
