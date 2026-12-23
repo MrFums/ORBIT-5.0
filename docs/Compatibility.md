@@ -1,6 +1,6 @@
 # Compatibility
 
-This page describes integrations present in **ORBIT for 5.0, 1.0.0**. A code integration is not proof that every version, map and combination has been tested in a live raid. Keep a backup and change one overlapping system at a time when investigating a problem.
+This page describes integrations present in **ORBIT for SPT 5, 1.0.0**. A code integration is not proof that every version, map and combination has been tested in a live raid. Keep a backup and change one overlapping system at a time when investigating a problem.
 
 ## Required components
 

@@ -1,10 +1,10 @@
-<p align="center"><img src="../branding/orbit-5.0-logo.webp" width="130" alt="ORBIT for 5.0"></p>
+<p align="center"><img src="../branding/orbit-5.0-logo.webp" width="130" alt="ORBIT for SPT 5"></p>
 
-# ORBIT for 5.0
+# ORBIT for SPT 5
 
 **Objective-driven Raid Bot Intelligence Tactics** gives bots plans for their raid: travel as a squad, search useful places, loot, upgrade equipment and leave through an extract. Ghost Mode keeps distant activity running while reducing the cost of the bots' physical simulation.
 
-This guide covers **ORBIT for 5.0, version 1.0.0, for SPT 5.0**. It is based on [Chazut's ORBIT wiki](https://github.com/Chazut/ORBIT/wiki) and changed wherever the 5.0 version works differently. If you play on SPT 4.1, use Chazut's wiki instead.
+This guide covers **ORBIT for SPT 5, version 1.0.0**. It is based on [Chazut's ORBIT wiki](https://github.com/Chazut/ORBIT/wiki) and changed wherever the 5.0 version works differently. If you play on SPT 4.1, use Chazut's wiki instead.
 
 ## Start here
 
@@ -67,9 +67,9 @@ The full list is in the [changelog](../CHANGELOG.md).
 
 ## Project links
 
-- [GitHub repository](https://github.com/MrFums/ORBIT-5.0)
-- [Releases](https://github.com/MrFums/ORBIT-5.0/releases)
-- [Issues](https://github.com/MrFums/ORBIT-5.0/issues), for anything on SPT 5.0
+- [GitHub repository](https://github.com/MrFums/ORBIT-for-SPT-5)
+- [Releases](https://github.com/MrFums/ORBIT-for-SPT-5/releases)
+- [Issues](https://github.com/MrFums/ORBIT-for-SPT-5/issues), for anything on SPT 5.0
 - [Pathing Fixes](https://github.com/MrFums/PathingFixes-SPT5)
 - [Chazut's ORBIT for SPT 4.1](https://github.com/Chazut/ORBIT)
 - [About ORBIT, project history and credits](About-ORBIT.md)

@@ -1,10 +1,10 @@
-# ORBIT for 5.0 1.0.0 | SPT 5.0
+# ORBIT for SPT 5 | 1.0.0
 
 What changed since ORBIT 3.6.0 for SPT 4.1.
 
 ## SPT 5.0
 
-- ORBIT for 5.0 is Chazut's ORBIT 3.6.0 (SPT 4.1) moved over to SPT 5.0, with the changes below. The version number starts again at 1.0.0. Fums looks after the 5.0 version, Chazut keeps the original going on 4.1.
+- ORBIT for SPT 5 is Chazut's ORBIT 3.6.0 (SPT 4.1) moved over to SPT 5.0, with the changes below. The version number starts again at 1.0.0. Fums looks after the 5.0 version, Chazut keeps the original going on 4.1.
 - You need the official BigBrain 2.0.0 and Pathing Fixes. SAIN is optional: without it bots fight with the game's own AI, and every PMC squad uses the Average personality.
 - Your 4.1 settings, presets and zones carry over. If you used one of the Customs, Interchange or Lighthouse map mods on 4.1, the zones you had for it become your zones for that map, because those layouts are now the normal maps.
 - ORBIT stays off on Icebreaker, Terminal and the tutorial.

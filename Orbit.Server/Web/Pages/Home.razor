@@ -6,7 +6,7 @@
 @inject ConfigService Configs
 @inject ISnackbar Snackbar
 
-<PageTitle>ORBIT for 5.0</PageTitle>
+<PageTitle>ORBIT for SPT 5</PageTitle>
 
 <MudContainer MaxWidth="MaxWidth.Large">
     <div class="text-center mt-8 mb-8">
@@ -18,7 +18,7 @@
         </svg>
         <div class="d-flex align-end" style="gap:2px">
             <MudText Typo="Typo.h3" Style="letter-spacing:.35em; font-weight:600; margin-left:.35em">ORBIT</MudText>
-            <MudText Typo="Typo.subtitle1" Style="opacity:.7; margin-bottom:6px">for 5.0</MudText>
+            <MudText Typo="Typo.subtitle1" Style="opacity:.7; margin-bottom:6px">for SPT 5</MudText>
         </div>
         <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Outlined" Class="mt-2">@("v" + Version)</MudChip>
         <MudText Typo="Typo.h6" Class="mt-3">More to do. More ways to play.</MudText>
@@ -28,7 +28,7 @@
         <div class="d-flex flex-wrap justify-center mt-5" style="gap:12px">
             <MudButton Href="/orbit/presets" Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.FolderOpen">Choose a preset</MudButton>
             <MudButton Href="/orbit/zone-editor" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.EditLocationAlt">Edit your zones</MudButton>
-            <MudButton Href="https://github.com/MrFums/ORBIT-5.0/tree/main/docs" Target="_blank" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.MenuBook">Guide &amp; help</MudButton>
+            <MudButton Href="https://github.com/MrFums/ORBIT-for-SPT-5/wiki" Target="_blank" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.MenuBook">Guide &amp; help</MudButton>
         </div>
     </div>
 
@@ -77,7 +77,7 @@
             <MudListItem Icon="@Icons.Material.Filled.Groups">Playing with Fika? Install the same ORBIT version on the host, all players and the headless client if used.</MudListItem>
             <MudListItem Icon="@Icons.Material.Filled.BugReport">Need help? F12 contains logging, performance logging and Create debug ZIP. Attach that ZIP to your bug report.</MudListItem>
         </MudList>
-        <MudLink Href="https://github.com/MrFums/ORBIT-5.0/issues" Target="_blank">Report a bug</MudLink>
+        <MudLink Href="https://github.com/MrFums/ORBIT-for-SPT-5/issues" Target="_blank">Report a bug</MudLink>
     </SettingsCard>
 
     <MudExpansionPanels Class="mb-6">

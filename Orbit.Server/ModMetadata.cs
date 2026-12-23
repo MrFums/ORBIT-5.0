@@ -16,7 +16,7 @@ public record OrbitServerMetadata : IModMetadata, IModBlazorMetadata
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, SemVerRange>? ModDependencies { get; init; }
-    public string? Url { get; init; } = "https://github.com/MrFums/ORBIT-5.0";
+    public string? Url { get; init; } = "https://github.com/MrFums/ORBIT-for-SPT-5";
     public string License { get; init; } = "MIT";
 
     // Blazor web UI integration: the config page shows up in the server UI's mod links.

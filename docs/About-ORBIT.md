@@ -1,6 +1,6 @@
 # About ORBIT
 
-ORBIT is made by [Chazut](https://github.com/Chazut). ORBIT for 5.0 is their mod moved over to SPT 5.0 by [Fums](https://github.com/MrFums), who looks after this version. Chazut looks after the 4.1 one, so please report 5.0 bugs [here](https://github.com/MrFums/ORBIT-5.0/issues) and not to them.
+ORBIT is made by [Chazut](https://github.com/Chazut). ORBIT for SPT 5 is their mod moved over to SPT 5.0 by [Fums](https://github.com/MrFums), who looks after this version. Chazut looks after the 4.1 one, so please report 5.0 bugs [here](https://github.com/MrFums/ORBIT-for-SPT-5/issues) and not to them.
 
 The 5.0 port was made with AI as well.
 

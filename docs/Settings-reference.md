@@ -1,6 +1,6 @@
 # Settings reference
 
-These are the **compiled defaults of ORBIT for 5.0, 1.0.0**, not a recommendation to overwrite your active preset. The values were obtained by instantiating the versioned configuration classes. A preset, map override or addon can change them.
+These are the **compiled defaults of ORBIT for SPT 5, 1.0.0**, not a recommendation to overwrite your active preset. The values were obtained by instantiating the versioned configuration classes. A preset, map override or addon can change them.
 
 Use the web UI for routine changes. Each table gives a **JSON prefix** and exact field names: prefix `loot` plus field `detect_distance` means `loot.detect_distance`. Grouping them keeps the reference readable on a narrow screen. The UI can display a fractional probability as a percentage: `0.25` is 25%. Keys ending in `_pct` already store a percentage. Weights are relative, not guaranteed percentages. Durations are seconds unless stated otherwise; world distances are metres.
 

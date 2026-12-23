@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="branding/orbit-5.0-logo.webp" width="130" alt="ORBIT for 5.0" />
+  <img src="branding/orbit-5.0-logo.webp" width="130" alt="ORBIT for SPT 5" />
 </p>
 
-<h1 align="center">ORBIT for 5.0</h1>
+<h1 align="center">ORBIT for SPT 5</h1>
 
 ORBIT gives the bots something to do. PMCs go after quests, loot, rush spawns and bosses, camp extracts, hunt airdrops and leave when they've got what they came for. Scavs roam and loot. Ghost Mode puts bots that are far away from you into a much cheaper simulation, so the raid carries on around you without eating your fps.
 
-This is [Chazut's ORBIT](https://github.com/Chazut/ORBIT) moved over to SPT 5.0. I look after this version, Chazut looks after the 4.1 one. If you find a bug on 5.0, please report it [here](https://github.com/MrFums/ORBIT-5.0/issues) and not to Chazut.
+This is [Chazut's ORBIT](https://github.com/Chazut/ORBIT) moved over to SPT 5.0. I look after this version, Chazut looks after the 4.1 one. If you find a bug on 5.0, please report it [here](https://github.com/MrFums/ORBIT-for-SPT-5/issues) and not to Chazut.
 
-ORBIT for 5.0, 1.0.0. What changed since the SPT 4.1 version is in the [changelog](CHANGELOG.md).
+ORBIT for SPT 5, 1.0.0. What changed since the SPT 4.1 version is in the [changelog](CHANGELOG.md).
 
 ## Installing
 

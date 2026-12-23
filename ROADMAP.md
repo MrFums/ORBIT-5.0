@@ -1,4 +1,4 @@
-# ORBIT for 5.0 roadmap
+# ORBIT for SPT 5 roadmap
 
 ## SPT 4.1 legacy: planned for ORBIT 3.1.1 (shipped)
 

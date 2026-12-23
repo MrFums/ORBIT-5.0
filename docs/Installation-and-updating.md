@@ -15,7 +15,7 @@ BigBrain and Pathing Fixes are hard client dependencies. ORBIT also needs its ow
 
 1. Close the game and stop your SPT server normally.
 2. Install the dependencies for your SPT version.
-3. Download ORBIT for 5.0 from this repository's [releases](https://github.com/MrFums/ORBIT-5.0/releases). An ORBIT package for SPT 4.1 will not load.
+3. Download ORBIT for SPT 5 from this repository's [releases](https://github.com/MrFums/ORBIT-for-SPT-5/releases). An ORBIT package for SPT 4.1 will not load.
 4. Extract the complete package into the **game root**, where `EscapeFromTarkov.exe` is located. Merge its folders with the existing ones.
 5. Start the SPT server, then the launcher and game.
 6. In F12, open **ORBIT > Open web config UI**. The usual local address is `https://127.0.0.1:6969/orbit`; use your actual server address if it differs.

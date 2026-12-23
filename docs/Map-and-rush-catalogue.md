@@ -1,6 +1,6 @@
 # Map and Rush catalogue
 
-This is the built-in Rush catalogue in **ORBIT for 5.0, 1.0.0**. It lists authored candidates, including disabled alternatives. A point being listed does not guarantee selection, a boss spawn, loot or a reachable path. Presets can change these lists.
+This is the built-in Rush catalogue in **ORBIT for SPT 5, 1.0.0**. It lists authored candidates, including disabled alternatives. A point being listed does not guarantee selection, a boss spawn, loot or a reachable path. Presets can change these lists.
 
 Spawn entries describe sectors taken from the game's own 5.0 PMC spawn points; Boss entries describe resident sites; Marked entries use exact scene doors; Sniper entries seed a post search; Custom entries use their selected mode. See [Rush objectives](Rush-objectives.md), [Sniper objectives](Sniper-objectives.md) and [Door capture](Door-capture.md).
 
