@@ -21,7 +21,7 @@ Bots pursue objectives, loot, upgrade their gear and extract. Ghost Mode keeps d
 
 **ORBIT for 5.0 · 1.0.0 · SPT 5.0 · Solo & Fika**
 
-[Wiki](https://github.com/Chazut/ORBIT/wiki) · [Discord](https://discord.com/channels/875684761291599922/1509314495019745451) · [GitHub](https://github.com/Chazut/ORBIT)
+[Wiki](docs/README.md) · [Discord](https://discord.com/channels/875684761291599922/1509314495019745451) · [GitHub](https://github.com/Chazut/ORBIT)
 
 [SPT 5.0 port](#spt-50-port) · [Features](#features) · [Install & start](#install--start) · [Customize](#customize) · [Compatibility & Fika](#compatibility--fika) · [Help & FAQ](#help--faq) · [About ORBIT](#about-orbit) · [Credits & support](#credits--support)
 
@@ -114,7 +114,7 @@ Close the game/server, install the complete update and check its release notes.
 
 Most behaviour changes apply to the next raid. **Restart the game after changing faction takeover or Vanilla switches.**
 
-[Detailed installation guide](https://github.com/Chazut/ORBIT/wiki/Installation-and-updating) · [Quick start](https://github.com/Chazut/ORBIT/wiki/Quick-start)
+[Detailed installation guide](docs/Installation-and-updating.md) · [Quick start](docs/Quick-start.md)
 
 ## Customize
 
@@ -163,7 +163,7 @@ Only **ORBIT-controlled bots** follow zones. For regular Scavs, increase **Scavs
 
 [Baseline Zones by FoxHead](https://sp-mod.com/addon/124/baseline-zones) · [Live Like by TomiNyxer](https://sp-mod.com/addon/135/live-like-orbit-full-config-routes). Check version compatibility before importing.
 
-[Configuration guide](https://github.com/Chazut/ORBIT/wiki/Configuration-guide) · [Presets & addons](https://github.com/Chazut/ORBIT/wiki/Presets-and-addons) · [Zone editor guide](https://github.com/Chazut/ORBIT/wiki/Zones-and-map-settings)
+[Configuration guide](docs/Configuration-guide.md) · [Presets & addons](docs/Presets-and-addons.md) · [Zone editor guide](docs/Zones-and-map-settings.md)
 
 ## Compatibility & Fika
 
@@ -189,7 +189,7 @@ Install the **complete ORBIT ZIP** and dependencies on the host, joining players
 
 The built-in integration synchronizes **Ghost gunfire, supported doors/switches, remote scope views, car extraction state and final bot positions before death**. Configuration is shared through the SPT server. In solo, the Fika component is not loaded.
 
-[Full compatibility notes](https://github.com/Chazut/ORBIT/wiki/Compatibility) · [Fika setup](https://github.com/Chazut/ORBIT/wiki/Fika) · [Raid Review](https://sp-mod.com/mod/1479/raid-review)
+[Full compatibility notes](docs/Compatibility.md) · [Fika setup](docs/Fika.md) · [Raid Review](https://sp-mod.com/mod/1479/raid-review)
 
 ## Help & FAQ
 
@@ -218,7 +218,7 @@ Reports include available diagnostics and supported Raid Review data. Difficult 
 
 **F12 > ORBIT > Diagnostics storage** keeps 20 recent raids and archives older logs within a 5 GB budget, with no age limit. [Storage settings and protected comparisons](DIAGNOSTIC_STORAGE.md).
 
-[Troubleshooting](https://github.com/Chazut/ORBIT/wiki/Troubleshooting) · [Performance guide](https://github.com/Chazut/ORBIT/wiki/Performance) · [Debug reports](https://github.com/Chazut/ORBIT/wiki/Debug-reports-and-Raid-Review)
+[Troubleshooting](docs/Troubleshooting.md) · [Performance guide](docs/Performance.md) · [Debug reports](docs/Debug-reports-and-Raid-Review.md)
 
 Future plans: [Roadmap](ROADMAP.md).
 
@@ -267,4 +267,4 @@ That experience changed how I approach sharing my work: check permissions first,
 
 Enjoying ORBIT? [Buy me a coffee](https://ko-fi.com/chazut). Thank you!
 
-[Source code](https://github.com/Chazut/ORBIT) · [Complete wiki](https://github.com/Chazut/ORBIT/wiki) · [Join the discussion](https://discord.com/channels/875684761291599922/1509314495019745451)
+[Source code](https://github.com/Chazut/ORBIT) · [Complete wiki](docs/README.md) · [Join the discussion](https://discord.com/channels/875684761291599922/1509314495019745451)
