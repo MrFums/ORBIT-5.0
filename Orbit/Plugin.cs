@@ -193,7 +193,8 @@ public class Plugin : BasePlugin
         EnableSafe(new GhostSpawnContactPatch());
         EnableSafe(new GhostSpawnFirstSightPatch());
         if (SainLoaded) EnableSafe(new GhostSpawnSainContactPatch()); // SAIN-OPTIONAL
-        EnableSafe(new DormantBrainThrottlePatch());
+        if (DormantBrainThrottleDirectPatch.BigBrainPatchesAgentUpdate) EnableSafe(new DormantBrainThrottlePatch());
+        else EnableSafe(new DormantBrainThrottleDirectPatch()); // official BigBrain 2.x
         EnableSafe(new NativeGhostDecisionPatch());
         if (SainLoaded) EnableSafe(new NativeGhostSainCleanupPatch()); // SAIN-OPTIONAL
         else NativeGhostSystem.SainCleanupScopeReady = true; // SAIN-OPTIONAL: no SAIN cleanup to guard against
@@ -426,7 +427,7 @@ public class Plugin : BasePlugin
             }
             patch.Enable();
             if (patch is NativeGhostDecisionPatch) NativeGhostSystem.DecisionGuardReady = true;
-            if (patch is DormantBrainThrottlePatch) NativeGhostSystem.BrainBridgeReady = true;
+            if (patch is DormantBrainThrottlePatch or DormantBrainThrottleDirectPatch) NativeGhostSystem.BrainBridgeReady = true;
             if (patch is NativeGhostSainCleanupPatch) NativeGhostSystem.SainCleanupScopeReady = true;
             if (patch is NativeGhostSainStopPatch) NativeGhostSystem.SainStopGuardReady = true;
             if (patch is NativeGhostMoveOrderPatch) NativeGhostSystem.MoveOrderReady = true;

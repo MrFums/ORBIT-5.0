@@ -81,8 +81,7 @@ internal static class DoorCaptureTool
         if (!MultiStepAccess.CanForceUnlock(door))
         { Notice("Door ID copied. This powered door requires its access sequence and cannot use Marked Rush."); return; }
 
-        var map = OrbitSingleton<OrbitManager>.Instance?.ZoneKey
-            ?? MapVariants.ZoneKey(world.LocationId, MapVariants.Detect(world.LocationId));
+        var map = OrbitSingleton<OrbitManager>.Instance?.MapId ?? world.LocationId;
         if (!RushDefaults.IsMarkedRushTarget(map, door.Id))
         { Notice("Door ID copied. This room's access is not supported by Marked Rush."); return; }
         var approach = door.GetInteractionParameters(player.Position).InteractionPosition;

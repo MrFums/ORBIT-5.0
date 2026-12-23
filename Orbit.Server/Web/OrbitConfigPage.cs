@@ -11,11 +11,6 @@ namespace Orbit.Server.Web;
 /// </summary>
 public abstract class OrbitConfigPage : ComponentBase, IDisposable
 {
-    /// <summary>SPT 5.0: none of the faction mods ORBIT supports on 4.1 (UNTAR, RUAF, Black Division, ISB, Combine
-    /// Soldiers, Rogues vs Raiders, Rook and Tombstone) is out for SPT 5.0, so their settings are hidden. They stay in
-    /// the config and presets, and the client code still detects the mods: set this true when one is ported.</summary>
-    protected const bool ShowFactionMods = false;
-
     [Inject] protected ConfigService Configs { get; set; } = default!;
 
     protected OrbitServerConfig Cfg => Configs.Config;

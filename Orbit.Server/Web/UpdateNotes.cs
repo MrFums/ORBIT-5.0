@@ -15,58 +15,35 @@ public static class UpdateNotes
 
     public static readonly Note[] All =
     [
-        new("1.0.0", "Unreleased", "SPT 5.0",
+        new("1.0.0", "Release candidate 1", "SPT 5.0",
         [
             new("SPT 5.0", [
-                "ORBIT for 5.0 starts again at 1.0.0. It carries on from Chazut's ORBIT 3.5.0 for SPT 4.1 and includes his 3.6.0 changes (patrol first aid and field surgery, the optional awake-bot limit in Ghost Mode, keyed PMC extractions, the parked BTR fix, stair and landing fixes). Where both fixed the same thing, the SPT 5.0 fix is kept. The 4.1 notes are below, marked legacy.",
-                "Ported to SPT 5.0 (game 1.3.5) by Fums. Needs Pathing Fixes. Settings, presets and zones carry over.",
-                "SAIN is optional on SPT 5.0. Without it, bots fight with the game's own AI and every PMC squad uses the Average personality.",
+                "ORBIT for 5.0 is Chazut's ORBIT 3.6.0 (SPT 4.1) moved over to SPT 5.0, with the changes below. The version number starts again at 1.0.0. Fums looks after the 5.0 version, Chazut keeps the original going on 4.1.",
+                "You need the official BigBrain 2.0.0 and Pathing Fixes. SAIN is optional: without it bots fight with the game's own AI, and every PMC squad uses the Average personality.",
+                "Your 4.1 settings, presets and zones carry over. If you used one of the Customs, Interchange or Lighthouse map mods on 4.1, the zones you had for it become your zones for that map, because those layouts are now the normal maps.",
+                "ORBIT stays off on Icebreaker, Terminal and the tutorial.",
             ]),
-            new("Labs", [
-                "PMC squads power and call the main or med elevator, or open the hangar gate, to extract. Before, a squad carrying loot had no way out of Labs.",
-                "Now and then (15% of Labs raids by default, set on the Multi-step page) a squad goes down to the technical level and turns the lights off. Bring night vision.",
+            new("New", [
+                "Black Division and RUAF are supported like every other faction: roaming, looting, sprinting, Ghost Mode, or leave them on their vanilla behaviour.",
+                "Bots can shoot off the new padlocks and loot padlocked crates. They have to be on the padlock side to do it, same as you.",
+                "PMC squads on Labs can switch the power on and leave through the elevators, the gates or the water collector. Before, they couldn't use any exit that needs power.",
+                "Sometimes a squad on Labs goes down and turns the lights off. It's a 20% chance per raid and you can change it or switch it off on the Multi-step page. Bring night vision.",
+                "Freecam counts as a player for Ghost Mode, so bots near the camera wake up. It only works on the PC hosting the raid.",
             ]),
-            new("Padlocks (new in game 1.3)", [
-                "Bots open padlocked doors only from the padlock side, as a player shooting the lock would. The far side stays shut and they route round.",
-                "Padlocked loot crates are opened and looted.",
-                "PMCs that spawn behind the Old Gas padlocked gate on Customs walk up and shoot the padlock instead of standing there.",
+            new("Fixed", [
+                "Bots now count the contents of ammo boxes and the attachments on guns when they work out what loot is worth. Full ammo boxes used to count as junk.",
+                "Armour and helmets are compared by the plates in them, so bots stop swapping good armour for worse.",
+                "A bot that woke up halfway through looting would have items jump straight into its bag. It now starts the animation again.",
+                "Bots reload between fights when the magazine is getting low, and no longer switch back to an empty main gun they have no ammo for.",
+                "Squads give up on an airdrop, rush or objective they can't get to and pick something else, instead of trying the same route all raid.",
+                "The rescue for stuck bots no longer puts them through a wall or back where they were stuck.",
+                "Scav squads no longer stand still for the rest of the raid once they run out of things to do nearby.",
+                "Bots walk up to a door or switch before using it, instead of using it from a few metres away.",
             ]),
-            new("Movement", [
-                "Fixed bots stopping at some door thresholds as if they were a drop, and staying boxed in the room.",
-                "Fixed the stuck-bot rescue putting a bot back in the pocket it couldn't get out of.",
-                "Fixed bots that opened a door while asleep ending up cut off next to it and hopping on the spot. They step out of the door's way now.",
-                "Fixed bots getting stuck on doors: a bot pressed against a shut door opens it, and one blocked by an open door walks round it.",
-                "Fixed bots walking into fences and walls the walkable area runs through. They route round the spot now.",
-                "Fixed bots jamming on the hinge side of the open Old Gas gate. The game leaves an invisible copy of the shut gate in the doorway, so ORBIT turns it off while the gate is open.",
-                "Fixed squads replanning the same blocked airdrop route forever. They give up on that airdrop after three tries.",
-                "Fixed squads on a rush wandering for minutes round a spot they couldn't reach. They move on after three tries that get no closer.",
-                "Fixed a bot stuck behind something it can't walk through (a tarp, a fence) never being rescued when every way out passed that spot.",
-                "Fixed exits ORBIT lost at raid start (Lighthouse Path to Shoreline and the grotto scav exit, Interchange Emercom, Railway, Scav Camp and the car exit), which left some squads with nowhere to extract.",
-                "Fixed scav squads standing still for the rest of the raid after their target turned out to be unreachable.",
-                "Fixed bots never reaching places at the end of long, winding routes (Reserve's D-2 bunker level), which the game's path search gave up on half way.",
-                "Fixed bots catching the frame of narrow open doors (Customs gas station). They walk through the middle of the gap now.",
-                "Fixed bots standing at the top of some stairs (Ground Zero) because a hidden map border made the step look like a drop.",
-                "Fixed a bot pinned in place for minutes never getting the stuck-bot rescue.",
-                "Fixed bots that closed a container while still using it freezing in place.",
-                "Fixed bots spinning on the spot while looting bags at their feet.",
-                "Bots that SAIN hands back for a moment hold still for a few seconds instead of turning to a new task and straight back.",
-            ]),
-            new("Looting", [
-                "Fixed bots valuing ammo boxes, ammo stacks and modded guns as the bare item, so they left full ammo boxes behind as junk.",
-                "Fixed bots judging armour and helmets without their plates (the class has been on the plates since game 0.14), so armour swaps were close to random.",
-                "Fixed bots that woke up mid-loot finishing it with no animation, items jumping straight into their bag.",
-                                "Fixed loot in rooms whose floor Pathing Fixes adds during the raid (Dorms 314 and others) being skipped all raid. Bots loot it once the floor is there.",
-"Bots on patrol reload a gun that's 70% loaded or less.",
-            ]),
-            new("Factions", [
-                "The settings for faction mods (UNTAR, RUAF, Black Division, ISB, Combine Soldiers, Rogues vs Raiders, Rook and Tombstone) are hidden: none is out for SPT 5.0 yet. ORBIT still picks them up once one is.",
-                "Black Division and RUAF are in the base game now (1.3.5), so they get the same options as every other bot type: a Vanilla switch, area roaming, looting, Ghost sleep and Ghost hearing. ORBIT drives them by default, wherever they spawn (stock on Terminal and the Labs variant, or anywhere a spawn mod puts them). Black Division includes its squad leaders and their followers; RUAF snipers keep their posts; Wedge keeps his vanilla brain, like other bosses. ORBIT stays off on Icebreaker and Terminal.",
-            ]),
-            new("Zones", [
-                "Interchange zones match the current map (Bear camp and two camp areas). The zone editor lists the new 1.3.5 zones on every map and drops the ones the game removed.",
-            ]),
-            new("Not tested yet", [
-                "Fika: built for Fika 3.0.0, not tested in a co-op raid yet.",
+            new("Known issues", [
+                "Fika is supported, but nobody has tested a co-op raid with two or more players yet.",
+                "Zones you placed yourself on the old Customs, Interchange or Lighthouse stay exactly where you put them, so have a look at them in the zone editor.",
+                "Bots still can't reach a few exits, like Coastal South Road on Lighthouse. They pick another one.",
             ]),
         ]),
         new("3.5.0", "2 Dec 2026", "SPT 4.1 legacy: full loot sweeps and smarter squad routes",
@@ -106,7 +83,6 @@ public static class UpdateNotes
         new("3.3.0", "23 Nov 2026", "SPT 4.1 legacy",
         [
             new("New", [
-                "Support for Fums' 1.3 Customs backport, with its own zones.",
                 "Rush, sniper and other points placed off the walkable ground get moved to a reachable spot nearby.",
             ]),
             new("Fixes", [
@@ -176,7 +152,7 @@ public static class UpdateNotes
         new("2.1.0", "1 Oct 2026", "SPT 4.1 legacy",
         [
             new("Changes", [
-                "Ghost movement for vanilla bots and factions (UNTAR, RUAF, ISB, Black Division and others).",
+                "Ghost movement for vanilla bots.",
                 "Ghosts meeting awake bots, simulated fights and fight sounds, and Ghost hearing.",
                 "Personal presets, addon presets, undo and redo. Zone editor floors and filters.",
                 "Lots of movement, extraction and rescue fixes.",
@@ -193,7 +169,7 @@ public static class UpdateNotes
         new("1.3.0", "20 Aug 2026", "SPT 4.1 legacy",
         [
             new("Changes", [
-                "SPT 4.1 support. Fika door fix, corpse fixes, smarter extracts, spawn rescue rework, White Tusk support.",
+                "SPT 4.1 support. Fika door fix, corpse fixes, smarter extracts, spawn rescue rework.",
             ]),
         ]),
         new("1.2.1", "1 Jul 2026", "SPT 4.0 legacy",
@@ -208,7 +184,7 @@ public static class UpdateNotes
             new("Changes", [
                 "Solo, emergency and loot extracts, and squad rally.",
                 "Stuck bots free themselves, including ones spawned on a cut-off bit of map.",
-                "Door unlocks only on the bot's own floor and nearby. Combine, Bloodhounds and ISB support.",
+                "Door unlocks only on the bot's own floor and nearby. Bloodhounds support.",
             ]),
         ]),
         new("1.1.0", "15 Jun 2026", "SPT 4.0 legacy",

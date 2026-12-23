@@ -26,8 +26,6 @@ public class WaypointConfig
         {
             MapZones[item.Key] = new ConfigBundle<MapZone>($"Maps/Zones/{item.Key}.json", item.Value);
         }
-        MapZones[Orbit.Settings.CustomsBackport.Key] = new ConfigBundle<MapZone>(
-            $"Maps/Zones/{Orbit.Settings.CustomsBackport.Key}.json", MapZones[Orbit.Settings.CustomsBackport.BaseId].Value);
     }
 
     public class MapGeometry(Vector2 min, Vector2 max, float cellSize)
@@ -64,32 +62,30 @@ public class WaypointConfig
     }
 
     /// <summary>Compiled-in convergence default for a map — the fallback when a zone JSON predates the
-    /// convergence key. Variant keys ("Interchange@rework") fall back to the base id; unknown ids resolve
-    /// to disabled.</summary>
-    public static Convergence DefaultConvergenceFor(string zoneKey, string mapId = null)
+    /// convergence key. Unknown ids resolve to disabled.</summary>
+    public static Convergence DefaultConvergenceFor(string mapId)
     {
-        if (Defaults.MapZones.TryGetValue(zoneKey, out var zone) && zone.Convergence != null) return zone.Convergence;
-        if (mapId != null && mapId != zoneKey && Defaults.MapZones.TryGetValue(mapId, out zone) && zone.Convergence != null) return zone.Convergence;
+        if (Defaults.MapZones.TryGetValue(mapId, out var zone) && zone.Convergence != null) return zone.Convergence;
         return new Convergence();
     }
 
-    /// <summary>Zone bundle for a variant key, then the base id. Unknown ids get an empty set backed by
+    /// <summary>Zone bundle for a map. Unknown ids get an empty set backed by
     /// its own file, so a map mod with a new location id runs on a plain grid instead of throwing.</summary>
-    public ConfigBundle<MapZone> ResolveZones(string zoneKey, string mapId)
+    public ConfigBundle<MapZone> ResolveZones(string mapId)
     {
-        if (MapZones.TryGetValue(zoneKey, out var bundle) || MapZones.TryGetValue(mapId, out bundle)) return bundle;
+        if (MapZones.TryGetValue(mapId, out var bundle)) return bundle;
         Log.Warning($"No zone defaults for map '{mapId}': starting with an empty zone set (Config/Maps/Zones/{mapId}.json)");
         bundle = new ConfigBundle<MapZone>($"Maps/Zones/{mapId}.json", new MapZone(new Dictionary<string, BuiltinZone>(), [], new Convergence()));
         MapZones[mapId] = bundle;
         return bundle;
     }
 
-    /// <summary>Grid geometry for a variant key, then the base id. Unknown ids get a 75m grid that the
+    /// <summary>Grid geometry for a map. Unknown ids get a 75m grid that the
     /// waypoint system fits to the waypoints it finds in the scene.</summary>
-    public MapGeometry ResolveGeometry(string zoneKey, string mapId)
+    public MapGeometry ResolveGeometry(string mapId)
     {
         var geometries = MapGeometries.Value;
-        if (geometries.TryGetValue(zoneKey, out var geometry) || geometries.TryGetValue(mapId, out geometry)) return geometry;
+        if (geometries.TryGetValue(mapId, out var geometry)) return geometry;
         Log.Warning($"No grid geometry for map '{mapId}': using a 75m grid fitted to the scene's waypoints");
         return new MapGeometry(Vector2.zero, Vector2.zero, 75f);
     }
@@ -130,15 +126,10 @@ public class WaypointConfig
             { "factory4_night", new MapGeometry(new Vector2(-65, -65f), new Vector2(78, 68), 25) },
             { "Sandbox", new MapGeometry(new Vector2(-99, -124), new Vector2(249, 364), 50) },
             { "Sandbox_high", new MapGeometry(new Vector2(-99, -124), new Vector2(249, 364), 50) },
-            // SPT 5.0 [2026-12-08]: game 1.3.5 ships the 1.0 Interchange layout, so the stock key uses the rework bounds.
             { "Interchange", new MapGeometry(new Vector2(-433, -442), new Vector2(598, 426), 75) },
-            // Interchange Rework (LennoxP90): the 1.0 layout, bounds from the tarkov.dev interactive map.
-            { "Interchange@rework", new MapGeometry(new Vector2(-433, -442), new Vector2(598, 426), 75) },
             { "laboratory", new MapGeometry(new Vector2(-292, -441), new Vector2(96, 223), 50) },
             { "Labyrinth", new MapGeometry(new Vector2(-53, -37), new Vector2(51, 76), 25) },
             { "Lighthouse", new MapGeometry(new Vector2(-545, -998), new Vector2(512, 721), 125) },
-            // Lighthouse 1.0 backport (Manimal): same footprint as vanilla.
-            { "Lighthouse@rework", new MapGeometry(new Vector2(-545, -998), new Vector2(512, 721), 125) },
             { "RezervBase", new MapGeometry(new Vector2(-304, -275), new Vector2(292, 272), 50) },
             { "Shoreline", new MapGeometry(new Vector2(-1060, -415), new Vector2(508, 622), 125) },
             { "TarkovStreets", new MapGeometry(new Vector2(-279, -299), new Vector2(324, 533), 50) },
@@ -185,28 +176,7 @@ public class WaypointConfig
                 )
             },
             {
-                // SPT 5.0 [2026-12-08]: the stock 1.3.5 map is the 1.0 layout (Bear camp, Tagilla zones), so it uses the rework set.
                 "Interchange", new MapZone(
-                    new()
-                    {
-                        { "ZoneCenterBot", new BuiltinZone(new Range(500f, 650f), new Range(-0.25f, 1f), decay: 0.8f) { FloorId = "2nd-floor|3rd-floor" } },
-                        { "ZoneBearCamp", new BuiltinZone(new Range(350f, 600f), new Range(-0.5f, 1.5f)) { FloorId = "base" } },
-                    },
-                    [
-                        // Power
-                        new CustomZone(new Vector2(-203f, -352f), new Range(179f, 519f), new Range(-0.25f, 0.75f)),
-                        // Loot
-                        new CustomZone(new Vector2(81f, 54f), new Range(150f, 250f), new Range(0f, 1f)) { FloorId = "3rd-floor" },
-                        // Camp
-                        new CustomZone(new Vector2(-122f, 237f), new Range(150f, 300f), new Range(-0.5f, 1f)),
-                        // Camp2
-                        new CustomZone(new Vector2(-327f, -52f), new Range(150f, 300f), new Range(-0.5f, 1f)),
-                    ],
-                    new Convergence(new Range(300f, 500f), new Range(0f, 0.5f), enabled: true)
-                )
-            },
-            {
-                "Interchange@rework", new MapZone(
                     new()
                     {
                         { "ZoneCenterBot", new BuiltinZone(new Range(500f, 650f), new Range(-0.25f, 1f), decay: 0.8f) { FloorId = "2nd-floor|3rd-floor" } },
@@ -247,24 +217,6 @@ public class WaypointConfig
             },
             {
                 "Lighthouse", new MapZone(
-                    new()
-                    {
-                        { "Zone_Chalet", new BuiltinZone(new Range(300f, 350f), new Range(-0.5f, 1.25f)) { FloorId = "base", BotTypes = ["PMC"] } },
-                        { "Zone_Village", new BuiltinZone(new Range(400f, 450f), new Range(-0.5f, 1.25f)) { FloorId = "base" } },
-                    },
-                    [
-                        // Snip
-                        new CustomZone(new Vector2(-65f, 448f), new Range(500f, 600f), new Range(-0.25f, 0.75f)) { BotTypes = ["PMC"] },
-                        // Base
-                        new CustomZone(new Vector2(-61f, -581f), new Range(200f, 450f), new Range(-0.25f, 0.75f)),
-                        // Scav camp
-                        new CustomZone(new Vector2(11f, -19f), new Range(250f, 600f), new Range(0.5f, 1.5f), decay: 0.5f) { BotTypes = ["Scav"] },
-                    ],
-                    new Convergence(new Range(250f, 1000f), new Range(0.25f, 0.75f), enabled: true)
-                )
-            },
-            {
-                "Lighthouse@rework", new MapZone(
                     new()
                     {
                         { "Zone_Chalet", new BuiltinZone(new Range(300f, 350f), new Range(-0.5f, 1.25f)) { FloorId = "base", BotTypes = ["PMC"] } },

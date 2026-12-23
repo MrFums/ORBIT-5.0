@@ -329,13 +329,13 @@ public static class ServerConfig
     public static Orbit.Settings.MultiStepSettings MultiStep { get; private set; } = new Orbit.Settings.MultiStepSettings();
     public static Orbit.Settings.RushSettings Rush { get; private set; } = new();
 
-    public static void ApplyMap(string mapId, string variantKey)
+    public static void ApplyMap(string mapId)
     {
         // Work on detached sections so a second raid or failed fetch cannot inherit the previous map.
         GhostMode = OrbitJson.Deserialize<GhostModeSection>(OrbitJson.Serialize(_baseConfig.GhostMode));
         PoiGuard = OrbitJson.Deserialize<PoiGuardSection>(OrbitJson.Serialize(_baseConfig.PoiGuard));
         MainObjectives = OrbitJson.Deserialize<MainObjectivesSection>(OrbitJson.Serialize(_baseConfig.MainObjectives));
-        var effective = Orbit.Settings.MapBehaviorOverride.Resolve(_baseConfig.MapOverrides, mapId, variantKey,
+        var effective = Orbit.Settings.MapBehaviorOverride.Resolve(_baseConfig.MapOverrides, mapId,
             new Orbit.Settings.MapBehaviorOverride());
         GhostMode.SleepDistance = effective.SleepDistance ?? GhostMode.SleepDistance;
         GhostMode.WakeDistance = effective.WakeDistance ?? GhostMode.WakeDistance;

@@ -4,8 +4,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Shared/*.cs" />
-    <Compile Include="../../Orbit/Helpers/MapVariants.cs" />
     <Compile Include="../../Orbit.Server/Config/*.cs;../../Orbit.Server/Presets/*.cs;../../Orbit.Server/Zones/*.cs;../../Orbit.Server/Web/MapViews.cs" />
     <EmbeddedResource Include="../../Orbit.Server/Resources/Zones/*.json" LogicalName="Orbit.Server.Resources.Zones.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="config-4.1.json" LogicalName="config-4.1.json" />
   </ItemGroup>
 </Project>

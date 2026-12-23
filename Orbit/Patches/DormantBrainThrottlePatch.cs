@@ -46,3 +46,27 @@ public class DormantBrainThrottlePatch : ModulePatch
     public static System.Exception Finalizer(AICoreAgent<BotLogicDecision> __0, System.Exception __exception)
         => NativeGhostSystem.HandleBrainException(__0, __exception) ? null : __exception;
 }
+
+/// <summary>
+/// Official BigBrain 2.x does not patch AICoreAgent.Update, so the throttle sits on the game's method itself.
+/// Plugin enables this one or <see cref="DormantBrainThrottlePatch"/>, whichever matches the BigBrain loaded.
+/// </summary>
+public class DormantBrainThrottleDirectPatch : ModulePatch
+{
+    internal static bool BigBrainPatchesAgentUpdate
+        => AccessTools.TypeByName("DrakiaXYZ.BigBrain.Patches.BotAgentUpdatePatch") != null;
+
+    protected override MethodBase GetTargetMethod()
+        => AccessTools.Method(typeof(AICoreAgent<BotLogicDecision>), "Update");
+
+    [PatchPrefix]
+    public static bool Prefix(AICoreAgent<BotLogicDecision> __instance)
+    {
+        if (NativeGhostSystem.ScheduleBrain(__instance, out var skip)) return !skip;
+        return !DormancySystem.ShouldSkipBrainTick(__instance);
+    }
+
+    [PatchFinalizer]
+    public static System.Exception Finalizer(AICoreAgent<BotLogicDecision> __instance, System.Exception __exception)
+        => NativeGhostSystem.HandleBrainException(__instance, __exception) ? null : __exception;
+}

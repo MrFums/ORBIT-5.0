@@ -21,7 +21,7 @@ public partial class WaypointSystem
         foreach (var cell in _cells)
             foreach (var point in cell.Waypoints)
                 if (point.Category == WaypointCategory.Exfil) exits.Add(point);
-        _operations = new MultiStepCatalog(_mapId, exits, _zoneKey);
+        _operations = new MultiStepCatalog(_mapId, exits);
     }
 
     internal MainObjective RollOperationMain(Squad squad)

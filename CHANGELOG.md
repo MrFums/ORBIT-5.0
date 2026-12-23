@@ -1,63 +1,77 @@
 # ORBIT for 5.0 1.0.0 | SPT 5.0
 
+What changed since ORBIT 3.6.0 for SPT 4.1.
+
 ## SPT 5.0
 
-- ORBIT for 5.0 starts again at 1.0.0. It carries on from Chazut's ORBIT 3.5.0 for SPT 4.1 and includes his 3.6.0 changes (patrol first aid and field surgery, the optional awake-bot limit in Ghost Mode, keyed PMC extractions, the parked BTR fix, stair and landing fixes). Where both fixed the same thing, the SPT 5.0 fix is kept. The 4.1 notes are below, marked legacy.
-- Ported to SPT 5.0 (game 1.3.5) by Fums. Needs Pathing Fixes. Settings, presets and zones carry over.
-- SAIN is optional on SPT 5.0. Without it, bots fight with the game's own AI and every PMC squad uses the Average personality.
+- ORBIT for 5.0 is Chazut's ORBIT 3.6.0 (SPT 4.1) moved over to SPT 5.0, with the changes below. The version number starts again at 1.0.0. Fums looks after the 5.0 version, Chazut keeps the original going on 4.1.
+- You need the official BigBrain 2.0.0 and Pathing Fixes. SAIN is optional: without it bots fight with the game's own AI, and every PMC squad uses the Average personality.
+- Your 4.1 settings, presets and zones carry over. If you used one of the Customs, Interchange or Lighthouse map mods on 4.1, the zones you had for it become your zones for that map, because those layouts are now the normal maps.
+- ORBIT stays off on Icebreaker, Terminal and the tutorial.
 
-## Labs
+## New
 
-- PMC squads power and call the main or med elevator, or open the hangar gate, to extract. Before, a squad carrying loot had no way out of Labs.
-- Now and then (15% of Labs raids by default, set on the Multi-step page) a squad goes down to the technical level and turns the lights off. Bring night vision.
+- Black Division and RUAF are supported like every other faction: roaming, looting, sprinting, Ghost Mode, or leave them on their vanilla behaviour.
+- Bots can shoot off the new padlocks and loot padlocked crates. They have to be on the padlock side to do it, same as you.
+- PMC squads on Labs can switch the power on and leave through the elevators, the gates or the water collector. Before, they couldn't use any exit that needs power.
+- Sometimes a squad on Labs goes down and turns the lights off. It's a 20% chance per raid and you can change it or switch it off on the Multi-step page. Bring night vision.
+- Freecam counts as a player for Ghost Mode, so bots near the camera wake up. It only works on the PC hosting the raid.
 
-## Padlocks (new in game 1.3)
+## Fixed
 
-- Bots open padlocked doors only from the padlock side, as a player shooting the lock would. The far side stays shut and they route round.
-- Padlocked loot crates are opened and looted.
-- PMCs that spawn behind the Old Gas padlocked gate on Customs walk up and shoot the padlock instead of standing there.
+- Bots now count the contents of ammo boxes and the attachments on guns when they work out what loot is worth. Full ammo boxes used to count as junk.
+- Armour and helmets are compared by the plates in them, so bots stop swapping good armour for worse.
+- A bot that woke up halfway through looting would have items jump straight into its bag. It now starts the animation again.
+- Bots reload between fights when the magazine is getting low, and no longer switch back to an empty main gun they have no ammo for.
+- Squads give up on an airdrop, rush or objective they can't get to and pick something else, instead of trying the same route all raid.
+- The rescue for stuck bots no longer puts them through a wall or back where they were stuck.
+- Scav squads no longer stand still for the rest of the raid once they run out of things to do nearby.
+- Bots walk up to a door or switch before using it, instead of using it from a few metres away.
 
-## Movement
+## Known issues
 
-- Fixed bots stopping at some door thresholds as if they were a drop, and staying boxed in the room.
-- Fixed the stuck-bot rescue putting a bot back in the pocket it couldn't get out of.
-- Fixed bots that opened a door while asleep ending up cut off next to it and hopping on the spot. They step out of the door's way now.
-- Fixed bots getting stuck on doors: a bot pressed against a shut door opens it, and one blocked by an open door walks round it.
-- Fixed bots walking into fences and walls the walkable area runs through. They route round the spot now.
-- Fixed bots jamming on the hinge side of the open Old Gas gate. The game leaves an invisible copy of the shut gate in the doorway, so ORBIT turns it off while the gate is open.
-- Fixed squads replanning the same blocked airdrop route forever. They give up on that airdrop after three tries.
-- Fixed squads on a rush wandering for minutes round a spot they couldn't reach. They move on after three tries that get no closer.
-- Fixed a bot stuck behind something it can't walk through (a tarp, a fence) never being rescued when every way out passed that spot.
-- Fixed exits ORBIT lost at raid start (Lighthouse Path to Shoreline and the grotto scav exit, Interchange Emercom, Railway, Scav Camp and the car exit), which left some squads with nowhere to extract.
-- Fixed scav squads standing still for the rest of the raid after their target turned out to be unreachable.
-- Fixed bots never reaching places at the end of long, winding routes (Reserve's D-2 bunker level), which the game's path search gave up on half way.
-- Fixed bots catching the frame of narrow open doors (Customs gas station). They walk through the middle of the gap now.
-- Fixed bots standing at the top of some stairs (Ground Zero) because a hidden map border made the step look like a drop.
-- Fixed a bot pinned in place for minutes never getting the stuck-bot rescue.
-- Fixed bots that closed a container while still using it freezing in place.
-- Fixed bots spinning on the spot while looting bags at their feet.
-- Bots that SAIN hands back for a moment hold still for a few seconds instead of turning to a new task and straight back.
+- Fika is supported, but nobody has tested a co-op raid with two or more players yet.
+- Zones you placed yourself on the old Customs, Interchange or Lighthouse stay exactly where you put them, so have a look at them in the zone editor.
+- Bots still can't reach a few exits, like Coastal South Road on Lighthouse. They pick another one.
 
-## Looting
+# SPT 4.1 legacy: ORBIT 3.6.0 | Ghost Mode limits, squad looting and first aid on the move
 
-- Fixed bots valuing ammo boxes, ammo stacks and modded guns as the bare item, so they left full ammo boxes behind as junk.
-- Fixed bots judging armour and helmets without their plates (the class has been on the plates since game 0.14), so armour swaps were close to random.
-- Fixed bots that woke up mid-loot finishing it with no animation, items jumping straight into their bag.
-- Fixed loot in rooms whose floor Pathing Fixes adds during the raid (Dorms 314 and others) being skipped all raid. Bots loot it once the floor is there.
-- Bots on patrol reload a gun that's 70% loaded or less.
+## Choose how many bots stay awake
 
-## Factions
+If crowded raids are hard on your CPU, try **Ghost Mode > Limiter > Maximum awake bots** in the web editor. Leave it at **0** (the default) for unlimited bots. Changes take effect next raid.
 
-- The settings for faction mods (UNTAR, RUAF, Black Division, ISB, Combine Soldiers, Rogues vs Raiders, Rook and Tombstone) are hidden: none is out for SPT 5.0 yet. ORBIT still picks them up once one is.
-- Black Division and RUAF are in the base game now (1.3.5), so they get the same options as every other bot type: a Vanilla switch, area roaming, looting, Ghost sleep and Ghost hearing. ORBIT drives them by default, wherever they spawn (stock on Terminal and the Labs variant, or anywhere a spawn mod puts them). Black Division includes its squad leaders and their followers; RUAF snipers keep their posts; Wedge keeps his vanilla brain, like other bosses. ORBIT stays off on Icebreaker and Terminal.
+The limit counts individual bots, including eligible vanilla bots. Nearby squads get priority and stay together. Visible bots, close encounters and ongoing fights can temporarily take you over the limit. If you also set a minimum, the maximum takes priority.
 
-## Zones
+## Looting as a squad
 
-- Interchange zones match the current map (Bear camp and two camp areas). The zone editor lists the new 1.3.5 zones on every map and drops the ones the game removed.
+- While one bot searches a body, a teammate can check a nearby item or container on the same floor. Bots favor the closest reachable option within 50 m and can still cover the looter.
+- Squadmates check the leftovers against their own loot preferences and inventory space before taking a turn at the same body.
+- Bots walk up to loot behind doors they unlock, just as they would during a regular search. They check what they can reach in the room and move on sooner when a pickup keeps failing.
+- Bots are less likely to stop one floor short of their loot or turn back at the last step of a staircase. Narrow seams on landings are less likely to register as drops.
 
-## Not tested yet
+## First aid on the move
 
-- Fika: built for Fika 3.0.0, not tested in a co-op raid yet.
+- Bots can keep walking while using first aid on patrol. For surgery, they find cover and stop first.
+- Bots save destroyed limbs for surgery, check what each treatment actually restored and follow up on remaining injuries. They avoid cycling through kits that made no difference.
+- Bots waking up for a fight give themselves time to notice threats before starting surgery.
+- With SAIN 4.6.0, ORBIT checks when it can take over patrol and treatment after combat. You can still use ORBIT with SAIN 4.5.1.
+
+## Routes and extractions
+
+- On Factory, PMCs can now choose **Cellars** or **Med Tent Gate** behind a locked door. Each squad or solo PMC gets one roll, capped at **20%** and subject to their personality.
+- Bots setting up an extract ambush look for a view of the exit and hold their position more steadily. On Woods, they can route around the lake to reach it.
+- Custom rushes prepare the next leg while the squad is moving. Fixed long pauses when a moved destination kept its old height.
+- A parked BTR no longer keeps nearby bots waiting just because it is close. Bots still react when the vehicle moves or another threat appears.
+- Bots stop retrying a quest step once a squadmate completes it.
+
+## Performance and logging
+
+- Spread expensive route and floor checks across updates to reduce spikes in busy areas.
+- Sprint diagnostics now respect Quiet mode.
+
+## Installation
+
+Extract the ZIP into your SPT folder and update both the client and server files. Your existing ORBIT settings are preserved.
 
 # SPT 4.1 legacy: ORBIT 3.5.0 | Full loot sweeps and smarter squad routes
 

@@ -17,7 +17,15 @@ internal static class ManagedLayerSelectionPatch
 {
     internal static void Enable()
     {
-        var target = AccessTools.Method(AccessTools.TypeByName("DrakiaXYZ.BigBrain.Patches.BotBaseBrainUpdatePatch"), "PatchPrefix")
+        // Official BigBrain 2.x leaves the game's layer selection (AICoreStrategy.Update) alone, so there is
+        // no BigBrain prefix to transpile: ORBIT selects layers itself for the bots it manages.
+        var bigBrainPrefix = AccessTools.TypeByName("DrakiaXYZ.BigBrain.Patches.BotBaseBrainUpdatePatch");
+        if (bigBrainPrefix == null)
+        {
+            new ManagedLayerSelectionDirectPatch().Enable();
+            return;
+        }
+        var target = AccessTools.Method(bigBrainPrefix, "PatchPrefix")
             ?? throw new MissingMethodException("BigBrain BotBaseBrainUpdatePatch.PatchPrefix");
         new Harmony("orbit.managed-layer-selection").Patch(target,
             transpiler: new HarmonyMethod(typeof(ManagedLayerSelectionPatch), nameof(Transpile)));
@@ -45,12 +53,52 @@ internal static class ManagedLayerSelectionPatch
         return code;
     }
 
-    private static bool IsManagedBrain(object strategy)
+    internal static bool IsManagedBrain(object strategy)
         => strategy is BaseBrain brain && BypassGate.IsManaged(brain._owner, brain)
             && (Plugin.TacticalHandoff.For(brain._owner.ProfileId) &
                 (Orbit.Interop.HandoffCapabilities.Encounters | Orbit.Interop.HandoffCapabilities.Recovery)) != 0;
 
-    private static bool ShouldUse(AICoreLayer<BotLogicDecision> layer, bool managed)
+    internal static bool ShouldUse(AICoreLayer<BotLogicDecision> layer, bool managed)
         => (!managed || layer.GetType().Assembly != typeof(BotOwner).Assembly
             || (!Plugin.TacticalHandoff.Standalone && (layer.TryCast<AvoidDangerLayer>() != null || layer.TryCast<BoarAvoidDangerLayer>() != null))) && layer.ShallUseNow();
+}
+
+/// <summary>
+/// Official BigBrain 2.x: layer selection is the game's own AICoreStrategy.Update. For brains ORBIT manages,
+/// this prefix runs the same priority walk BigBrain 1.x did, with ORBIT's eligibility filter; every other
+/// brain runs the game's code. Layer start/stop stays with BigBrain, which listens to OnLayerChangedTo.
+/// </summary>
+public class ManagedLayerSelectionDirectPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+        => AccessTools.DeclaredMethod(typeof(AICoreStrategy<BotLogicDecision>),
+            nameof(AICoreStrategy<BotLogicDecision>.Update),
+            new[] { typeof(AICoreActionResult<BotLogicDecision, CoreActionResultParams>) });
+
+    [PatchPrefix]
+    public static bool Prefix(AICoreStrategy<BotLogicDecision> __instance,
+        AICoreActionResult<BotLogicDecision, CoreActionResultParams> prevResult,
+        ref Il2CppSystem.Nullable<AICoreActionResult<BotLogicDecision, CoreActionResultParams>> __result)
+    {
+        if (!ManagedLayerSelectionPatch.IsManagedBrain(__instance)) return true;
+        var layers = __instance._activeLayers;
+        if (layers != null)
+        {
+            var current = __instance.CurLayer;
+            for (int i = 0; i < layers.Count; i++)
+            {
+                var layer = layers[i];
+                if (!ManagedLayerSelectionPatch.ShouldUse(layer, true)) continue;
+                if (current == null || layer.Pointer != current.Pointer)
+                {
+                    __instance.CurLayer = layer;
+                    __instance.OnLayerChangedToField?.Invoke(layer);
+                }
+                __result = layer.Update(new Il2CppSystem.Nullable<AICoreActionResult<BotLogicDecision, CoreActionResultParams>>(prevResult));
+                return false;
+            }
+        }
+        __result = new Il2CppSystem.Nullable<AICoreActionResult<BotLogicDecision, CoreActionResultParams>>();
+        return false;
+    }
 }

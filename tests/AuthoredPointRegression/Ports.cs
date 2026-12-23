@@ -95,7 +95,7 @@ namespace Orbit.Systems
 {
     public partial class WaypointSystem
     {
-        private readonly string _zoneKey="test-map";
+        private readonly string _mapId="test-map";
         private bool MatchesZoneFloor(string floor, UnityEngine.Vector3 p) => floor==null || floor=="upper" && p.y>5;
     }
 }

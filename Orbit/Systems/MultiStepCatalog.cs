@@ -94,10 +94,10 @@ internal sealed class MultiStepCatalog
     private readonly List<string> _missing = new();
     internal const string Mall = "Shopping_Mall_DesignStuff_";
 
-    internal MultiStepCatalog(string map, List<Waypoint> exits, string mapKey = null)
+    internal MultiStepCatalog(string map, List<Waypoint> exits)
     {
         _exits = exits;
-        _mapKey = mapKey ?? map;
+        _mapKey = map;
         MultiStepAccess.Reset();
         OperationSwitchReach.Reset();
         map = map.ToLowerInvariant();

@@ -173,7 +173,7 @@ public static class BotTypeUtils
     /// The Goons trio: Knight (boss) + Big Pipe + Bird Eye (followers). Treated as a unit by dispatcher rules
     /// — same roaming behaviour, same local-pin opt-in.
     /// </summary>
-    /// <summary>SPT 5.0: the game's own Black Division (base game since 1.3.5; stock spawns on Terminal, Icebreaker and
+    /// <summary>SPT 5.0: the game's own Black Division (stock spawns on Terminal, Icebreaker and
     /// the Labs variant, spawn mods put them anywhere). Same grouping as SAIN: bossBullyBlackDiv is not Reshala but a
     /// Black Division squad leader (BD callsigns and voices) with 2-4 followerBullyBlackDiv. Wedge is a boss of his own
     /// and stays with the bosses.</summary>

@@ -22,7 +22,7 @@ public sealed class MovementSettings
             : type == "Scav" ? 0f : 0.5f;
 }
 
-// Null means inherit. Applied once per raid, global -> base map -> detected variant.
+// Null means inherit. Applied once per raid, global, then the map.
 public sealed class MapBehaviorOverride
 {
     public float? SleepDistance { get; set; }
@@ -53,12 +53,7 @@ public sealed class MapBehaviorOverride
     };
 
     public static MapBehaviorOverride Resolve(Dictionary<string, MapBehaviorOverride> maps,
-        string mapId, string variantKey, MapBehaviorOverride global)
-    {
-        var result = global.Overlay(Find(maps, mapId));
-        return string.Equals(mapId, variantKey, StringComparison.OrdinalIgnoreCase)
-            ? result : result.Overlay(Find(maps, variantKey));
-    }
+        string mapId, MapBehaviorOverride global) => global.Overlay(Find(maps, mapId));
 
     private static MapBehaviorOverride Find(Dictionary<string, MapBehaviorOverride> maps, string key)
     {

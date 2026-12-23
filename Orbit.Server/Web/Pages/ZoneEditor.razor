@@ -64,7 +64,7 @@
             <MudSelectItem T="string" Value="@("*")">All bot types</MudSelectItem>
             @foreach (var type in ZoneBotTypes.Keys)
             {
-                <MudSelectItem T="string" Value="@type">@type</MudSelectItem>
+                <MudSelectItem T="string" Value="@type">@ZoneBotTypes.Label(type)</MudSelectItem>
             }
         </MudSelect>
     </div>

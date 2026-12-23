@@ -20,7 +20,7 @@ public sealed class RushSettings
     public RushStyle Average { get; set; } = new(.25f, 0, 2, 2, 1);
     public RushStyle Aggressive { get; set; } = new(.5f, 3, 3, 2, 1) { SniperWeight = 1, SniperHoldMin = 90, SniperHoldMax = 180 };
     public RushStyle VeryAggressive { get; set; } = new(.8f, 5, 3, 2, 1) { SniperWeight = .5f, SniperHoldMin = 60, SniperHoldMax = 120 };
-    // Lists are complete map catalogues. Variants inherit the base map until explicitly customized.
+    // Lists are complete map catalogues.
     public Dictionary<string, List<RushPoint>> Maps { get; set; } = RushDefaults.Create();
     public RushStyle Style(string archetype) => archetype switch
     {
@@ -31,8 +31,7 @@ public sealed class RushSettings
     {
         foreach (var pair in Maps)
             if (string.Equals(pair.Key, map, StringComparison.OrdinalIgnoreCase)) return pair.Value;
-        var at = map.IndexOf('@');
-        return at >= 0 ? Points(map.Substring(0, at)) : new List<RushPoint>();
+        return new List<RushPoint>();
     }
     public bool Allows(string category) => Enabled && category == "PMC";
     public void Validate()
@@ -45,8 +44,7 @@ public sealed class RushSettings
         MapBehaviorOverride.Range(SniperDisengageDistance, 50, 200, "Sniper close threat distance");
         foreach (var s in new[] { Timmy, Cautious, Average, Aggressive, VeryAggressive })
             (s ?? throw new ArgumentException("Rush styles must be objects.")).Validate();
-        // The automatic copy must also fit an older catalogue already at the 40-map limit.
-        if (Maps == null || Maps.Count > (Maps.ContainsKey(CustomsBackport.Key) ? 41 : 40))
+        if (Maps == null || Maps.Count > 40)
             throw new ArgumentException("Invalid rush map catalogue.");
         foreach (var map in Maps)
         {

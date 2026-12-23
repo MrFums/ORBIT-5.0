@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using Orbit.Server.Config;
 using Orbit.Settings;
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
@@ -19,22 +20,19 @@ public partial class ZoneStoreService(ISptLogger<ZoneStoreService> logger)
     // ORBIT map ids (BSG location ids as the client sees them).
     public static readonly string[] MapIds =
     [
-        "bigmap", CustomsBackport.Key, "factory4_day", "factory4_night", "Interchange", "Interchange@rework", "laboratory", "Labyrinth",
-        "Lighthouse", "Lighthouse@rework", "RezervBase", "Sandbox", "Sandbox_high", "Shoreline", "TarkovStreets", "Woods",
+        "bigmap", "factory4_day", "factory4_night", "Interchange", "laboratory", "Labyrinth",
+        "Lighthouse", "RezervBase", "Sandbox", "Sandbox_high", "Shoreline", "TarkovStreets", "Woods",
     ];
 
     public static readonly Dictionary<string, string> MapLabels = new()
     {
         ["bigmap"] = "Customs",
-        [CustomsBackport.Key] = "Customs 1.3 (Fums)",
         ["factory4_day"] = "Factory (day)",
         ["factory4_night"] = "Factory (night)",
         ["Interchange"] = "Interchange",
-        ["Interchange@rework"] = "Interchange (1.0 rework)",
         ["laboratory"] = "The Lab",
         ["Labyrinth"] = "Labyrinth",
         ["Lighthouse"] = "Lighthouse",
-        ["Lighthouse@rework"] = "Lighthouse (1.0 rework)",
         ["RezervBase"] = "Reserve",
         ["Sandbox"] = "Ground Zero",
         ["Sandbox_high"] = "Ground Zero (21+)",
@@ -42,15 +40,6 @@ public partial class ZoneStoreService(ISptLogger<ZoneStoreService> logger)
         ["TarkovStreets"] = "Streets of Tarkov",
         ["Woods"] = "Woods",
     };
-
-    /// <summary>"Interchange@rework" -> "Interchange": map reworks that keep BSG's location id are keyed
-    /// "{id}@{variant}" (detected per raid by the client); the base id serves display-only data such as
-    /// the baked BotZone positions.</summary>
-    public static string BaseMapId(string mapId)
-    {
-        var at = mapId.IndexOf('@');
-        return at < 0 ? mapId : mapId[..at];
-    }
 
     // Client-contract serialization: exact member names (see ZoneModels.cs).
     private static readonly JsonSerializerOptions _json = new()
@@ -83,7 +72,7 @@ public partial class ZoneStoreService(ISptLogger<ZoneStoreService> logger)
             var path = PathFor(mapId);
             if (!File.Exists(path))
             {
-                var seed = mapId == CustomsBackport.Key ? GetZonesLocked(CustomsBackport.BaseId) : ReadEmbeddedDefault(mapId);
+                var seed = ReadEmbeddedDefault(mapId);
                 NormalizeNativeFloors(mapId, seed);
                 Directory.CreateDirectory(ZonesDir);
                 File.WriteAllText(path, JsonSerializer.Serialize(seed, _json));
@@ -230,17 +219,11 @@ public partial class ZoneStoreService(ISptLogger<ZoneStoreService> logger)
     // ── Sibling maps (same layout, separate zone file) ─────────────────
 
     /// <summary>Maps that share a layout with another one and are tuned in a separate file: Ground Zero and
-    /// its 21+ twin, a vanilla map and its 1.0 rework. Both directions.</summary>
+    /// its 21+ twin.</summary>
     private static readonly Dictionary<string, string> _siblings = new()
     {
-        [CustomsBackport.BaseId] = CustomsBackport.Key,
-        [CustomsBackport.Key] = CustomsBackport.BaseId,
         ["Sandbox"] = "Sandbox_high",
         ["Sandbox_high"] = "Sandbox",
-        ["Interchange"] = "Interchange@rework",
-        ["Interchange@rework"] = "Interchange",
-        ["Lighthouse"] = "Lighthouse@rework",
-        ["Lighthouse@rework"] = "Lighthouse",
     };
 
     public static string? SiblingOf(string mapId) => _siblings.TryGetValue(mapId, out var sibling) ? sibling : null;
@@ -336,6 +319,8 @@ public partial class ZoneStoreService(ISptLogger<ZoneStoreService> logger)
             throw new InvalidDataException("Not a zone pack (no maps inside)");
         if (!string.IsNullOrEmpty(pack.Format) && !pack.Format.StartsWith("orbit-zones/"))
             throw new InvalidDataException($"Unknown pack format '{pack.Format}'");
+        pack.Maps = LegacyMaps.UpgradeZones(pack.Maps, null, this);
+        LegacyMaps.UpgradeRush(pack);
         pack.ValidateRushPoints();
         if (pack.RushPoints is { Count: > 0 } && rush == null)
             throw new InvalidDataException("This pack contains rush points; import it with the current rush settings.");
@@ -393,12 +378,15 @@ public partial class ZoneStoreService(ISptLogger<ZoneStoreService> logger)
         }
     }
 
+    public bool IsDefault(string mapId, MapZoneModel model)
+        => JsonSerializer.Serialize(model, _json) == JsonSerializer.Serialize(ReadEmbeddedDefault(mapId), _json);
+
     private MapZoneModel ReadEmbeddedDefault(string mapId)
     {
         try
         {
             var asm = Assembly.GetExecutingAssembly();
-            using var stream = asm.GetManifestResourceStream($"Orbit.Server.Resources.Zones.{CustomsBackport.ReferenceMap(mapId)}.json");
+            using var stream = asm.GetManifestResourceStream($"Orbit.Server.Resources.Zones.{mapId}.json");
             if (stream != null)
             {
                 using var reader = new StreamReader(stream);

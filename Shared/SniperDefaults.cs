@@ -17,15 +17,6 @@ public static class SniperDefaults
             WatchYaw = 140f, WatchArc = 140f, WatchDistance = 160f,
             WatchPitch = -5f, Elevated = false
         });
-        Add("Interchange", new RushPoint {
-            Id = "1e7132bc704c48e1acdb02f9e769708a", Name = "Sniper point", Enabled = false,
-            Boss = "bossKilla", DoorId = "", X = -174.90305f,
-            Y = 21.452f, Z = -348.70786f, LootX = -174.90305f,
-            LootY = 21.452f, LootZ = -348.70786f, Radius = 20f,
-            SearchSeconds = 25f, Weight = 1f, FloorId = null,
-            WatchYaw = 0f, WatchArc = 360f, WatchDistance = 400f,
-            WatchPitch = -5f, Elevated = true
-        });
         Add("RezervBase", new RushPoint {
             Id = "1455da6c776640439384c1d5aaee4f86", Name = "Sniper point", Enabled = true,
             Boss = "bossGluhar", DoorId = "", X = -7.653855f,
@@ -53,7 +44,7 @@ public static class SniperDefaults
             WatchYaw = 40f, WatchArc = 360f, WatchDistance = 300f,
             WatchPitch = -5f, Elevated = true
         });
-        Add("Interchange@rework", new RushPoint {
+        Add("Interchange", new RushPoint {
             Id = "ccd9c3c805594f2494b46a7ee91414cc", Name = "Sniper point", Enabled = true,
             Boss = "bossKilla", DoorId = "", X = -165.069f,
             Y = 21.452f, Z = -346.02585f, LootX = -163.90903f,

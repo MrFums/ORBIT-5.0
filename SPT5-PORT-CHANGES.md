@@ -91,6 +91,25 @@ taken, 0 dice.
   in C#; the wake recipe calls `Unpause` only when there is a patrol point.
 - `GameField.Find` looks members up without HarmonyX's warning per miss (ORBIT probes for members 1.3.5 removed).
 
+## Official BigBrain 2.0.0 (2026-12-21)
+
+- Builds and runs against DrakiaXYZ's official BigBrain 2.0.0 for SPT 5.0, and still against the old 1.5.0 port.
+  BigBrain 2.0 no longer replaces `AICoreAgent.Update` or `AICoreStrategy.Update`; it only patches
+  `StandartBotBrain.Activate` and listens to `OnLayerChangedTo` for layer start/stop.
+- `DormantBrainThrottleDirectPatch` (new): the ghost/dormant brain throttle now prefixes `AICoreAgent<BotLogicDecision>.Update`
+  itself when BigBrain has no `BotAgentUpdatePatch`. The old `DormantBrainThrottlePatch` (on BigBrain's prefix) is used
+  only with the 1.5.0 port.
+- `ManagedLayerSelectionDirectPatch` (new): with BigBrain 2.0 there is no BigBrain prefix to transpile, so for the bots
+  ORBIT manages it prefixes `AICoreStrategy.Update` with the same priority walk plus ORBIT's layer filter; other bots
+  run the game's code.
+- A brain exception thrown inside a BigBrain custom logic now happens inside native code, so the finalizer may not see
+  it and a ghost may not fall back to awake on that error (unproven).
+- Rebuilt ORBIT, SAIN and COMET reference BigBrain 2.0.0.0 and need it installed.
+- Raids 2026-12-21 (test headless + viewer): Factory, RaidCheck 12/12 PASS; Customs, PASS (up to 8 bots dormant, 38 sleeps, 34 wakes, no brain failures), so the direct ghost throttle works.
+- 2026-12-23: the public BigBrain 2.0.0 zip is a newer build than the one tested on 12-21, same version number. Decompiled diff: the only
+  code change is a load check that the game is build 48982. No ORBIT change needed. Not raid-tested here yet; no SAIN + BigBrain 2.0 is also untested.
+- `dist/ORBIT-1.0.0.zip` (12-18) was built against the 1.5.0 port and lacks the two direct patches: rebuild it before any release.
+
 ## Hooks moved, and known degradations on 1.3.5
 
 - Moved to live targets: `OrbitTickPatch` is ticked from `OrbitRunner.Update` (`AICoreController.Update` is
@@ -1046,3 +1065,40 @@ Chazut's 53 commits since the port's base (48781a8, 2026-12-02) up to f16bee9 (3
 - Home page: SAIN wording says SAIN is optional. Updates page 1.0.0 note synced with CHANGELOG.md.
   Raid-proven 2026-12-18 00:00 (Customs 10 min, test headless, RaidTest forced spawns): ORBIT registered on all 3 blackDivision, 3 pmcBotBlackDiv and 3 vsRF (`excluded=False`). Black Division ran ORBIT the whole raid (1.4-1.6 km each, longest stand 49 s, SAIN took their fights); the RUAF walked ~600 m each until Black Division killed them in a ghost skirmish (hostile to each other, as they should be). vsRFFight can't spawn on SPT 5.0 (no server bot file, ISSUES-LOG 51).
   Squad leaders raid-proven 2026-12-18 00:49 (Customs 6 min, test headless, forced spawns, after the SAIN grouping change): bossBullyBlackDiv (brain BossBullyBlackDiv) and 2 followerBullyBlackDiv registered `excluded=False` and ran ORBIT the whole raid (OrbitBrainLayer 345/347 samples each, 0.9-1.0 km walked, longest stand 12 s); 0 hard-stuck bots of 18.
+
+## Release candidate 1 prep (2026-12-23)
+
+- Public 1.0.0 notes rewritten in `CHANGELOG.md` and `UpdateNotes.cs` (same text) as changes since ORBIT 3.6.0 for 4.1. Port-only
+  breakages are left out. Chazut's 3.6.0 notes added below, marked legacy.
+- 4.1 config carry-over checked offline: two real 4.1 installs (one on Default, one on a Live-Like addon preset) loaded through the 5.0
+  config, zone and preset code. 12,670 and 10,830 settings and every zone file: 0 lost, 0 changed. Every built-in zone they name exists on 5.0.
+- **Interchange rush defaults (data only, no raid):** the plain `Interchange` list now has the current layout's three `ZoneTagilla` points
+  (off by default, as in the rework list) and Techlight position, and Tagilla counts as a resident boss. Saved configs keep their own
+  points. Client and server share this check, so update both together: an older client rejects a config with Tagilla points.
+
+### One entry per map, base-game factions only (user's request)
+
+- The `bigmap@fums13`, `Interchange@rework` and `Lighthouse@rework` entries and their detection are gone from client, server and web UI. Their data
+  is now the plain map's data: floors, map picture, built-in zones, rush and sniper points, recorded Interchange routes.
+- **Now active on 5.0 and not raid-tested:** the Interchange roof sniper spot and the recorded mall routes (KIBA, saferoom, alarm, urinal).
+- **Lighthouse marked room:** `door_ADD_Replace_Marked_room_EFT-58431_00001` (Substation marked key) in the water treatment plant, found in the 5.0
+  scene and database. The old target, `door_Lighthouse_Complex_00009`, is Lightkeeper's island stash. Gluhar's Lighthouse points are gone: he does
+  not spawn there in the 5.0 data.
+- **PMC spawn sectors** rebuilt from the 5.0 spawn points: 101 of 258 stood more than 5 m from any PMC spawn. Those are dropped and new sectors
+  cover the gaps (63 added). Hardest hit: Interchange, Shoreline, Lighthouse.
+- `Orbit.Server/Config/LegacyMaps.cs` upgrades 4.1 configs, zone files, presets, addons and zone packs. An edited variant entry wins over the plain
+  one; an untouched variant never replaces an edited plain entry. A config from an earlier 5.0 build keeps its plain entry. Retired points are
+  replaced once; moved, disabled and deleted points are respected. The preset library is copied to `library.json.before-map-merge.bak` first.
+- Takeover switches, the hearing options for faction mods, and UNTAR/ISB/Combine as bot types are removed from the config and UI. The client's own
+  detection of those mods is untouched and stays idle.
+- Web UI links go to MrFums/ORBIT-5.0.
+- Checked: `LegacyMapsRegression` (157), both real 4.1 configs (every edited point carried over, from the entry that wins), an existing 5.0 config
+  on a throwaway server, web pages viewed. Client and server must be updated together.
+
+### Guide in the repo (user's request)
+
+- `docs/` is Chazut's wiki (33 pages, written for 3.0 beta 9) adapted to 5.0: 3.1 to 3.6 features, 5.0 features, one entry per map, SAIN optional.
+  `Settings-reference.md` and `Map-and-rush-catalogue.md` are generated from the real defaults. Update the matching page when a setting changes.
+- The web UI's Guide button opens `docs` on the `main` branch.
+- **Rush points checked against the 5.0 server data:** every boss with points spawns on that map. Exception: Sanitar's six resort points on Shoreline. He
+  only spawns at the port and greenhouses on 5.0 (4.1 also had the resort). ABPS's default config still uses the resort. Points unchanged for now.

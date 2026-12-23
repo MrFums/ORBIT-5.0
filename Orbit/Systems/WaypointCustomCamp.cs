@@ -108,7 +108,7 @@ public partial class WaypointSystem
             && XzDistanceSqr(point, new Vector3(site.X, site.Y, site.Z)) <= site.Radius * site.Radius;
 
     private string CustomRushFloor(RushPoint site)
-        => string.IsNullOrEmpty(site.FloorId) ? FloorCatalog.For(_zoneKey)?.Resolve(site.X, site.Y, site.Z) : site.FloorId;
+        => string.IsNullOrEmpty(site.FloorId) ? FloorCatalog.For(_mapId)?.Resolve(site.X, site.Y, site.Z) : site.FloorId;
 
     private bool CustomCampScope(RushPoint site, Vector3 point, CustomCampDiagnostics diagnostics)
     {

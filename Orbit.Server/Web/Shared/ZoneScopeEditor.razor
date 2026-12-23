@@ -2,13 +2,13 @@
 
 <div class="d-flex flex-wrap mb-3" style="gap:16px">
     <MudSelect T="string" Label="Bot types" MultiSelection="true" SelectedValues="SelectedTypes"
-               SelectedValuesChanged="SetTypes" ToStringFunc="@(type => type == "*" ? "All bot types" : type)"
+               SelectedValuesChanged="SetTypes" ToStringFunc="@(type => type == "*" ? "All bot types" : ZoneBotTypes.Label(type))"
                Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:250px"
                HelperText="Only ORBIT-controlled bots. Shared squad destinations use the leader's type. Empty selection disables this zone.">
         <MudSelectItem T="string" Value="@("*")">All bot types</MudSelectItem>
         @foreach (var type in ZoneBotTypes.Keys)
         {
-            <MudSelectItem T="string" Value="@type">@type</MudSelectItem>
+            <MudSelectItem T="string" Value="@type">@ZoneBotTypes.Label(type)</MudSelectItem>
         }
     </MudSelect>
     @if (Native)

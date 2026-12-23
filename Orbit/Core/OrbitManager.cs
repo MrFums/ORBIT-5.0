@@ -34,10 +34,6 @@ public class OrbitManager
     public static RegisterStrategiesDelegate OnRegisterStrategies;
 
     public readonly string MapId;
-    /// <summary>"" on the vanilla layout, else the rework suffix detected by <see cref="Orbit.Helpers.MapVariants"/>.</summary>
-    public readonly string MapVariant;
-    /// <summary><see cref="MapId"/>, or "MapId@variant" on a rework: the key zones, geometry and renders are read under.</summary>
-    public readonly string ZoneKey;
     public readonly WaypointConfig Waypoints;
 
     public readonly AgentData AgentData;
@@ -80,13 +76,9 @@ public class OrbitManager
         BotExclusions = new BotExclusions(this, botRoster);
 
         MapId = gameWorld.LocationId;
-        MapVariant = Orbit.Helpers.MapVariants.Detect(MapId);
-        ZoneKey = Orbit.Helpers.MapVariants.ZoneKey(MapId, MapVariant);
-        Orbit.Helpers.ServerConfig.ApplyMap(MapId, ZoneKey);
-        Orbit.Helpers.DiagnosticCapture.Reset(ZoneKey);
+        Orbit.Helpers.ServerConfig.ApplyMap(MapId);
+        Orbit.Helpers.DiagnosticCapture.Reset(MapId);
         DeathCodePreparation.Prepare(gameWorld.AllAlivePlayersList);
-        if (MapVariant.Length > 0)
-            Log.Always($"Map variant '{MapVariant}' detected on {MapId}: zones and geometry come from '{ZoneKey}' (base map as fallback)");
         Waypoints = new WaypointConfig();
 
         // Human players list — passed to MovementSystem's stuck-rescue path so teleports never happen within
@@ -108,11 +100,11 @@ public class OrbitManager
 
         NavJobExecutor = new NavJobExecutor();
 
-        WaypointSystem = new WaypointSystem(MapId, ZoneKey, Waypoints, botsController, humanPlayers);
+        WaypointSystem = new WaypointSystem(MapId, Waypoints, botsController, humanPlayers);
         DoorSystem = new DoorSystem();
         DoorSystem.AccessOpened += OnDoorAccessOpened;
         MovementSystem = new MovementSystem(NavJobExecutor, humanPlayers, WaypointSystem, DoorSystem);
-        if (string.Equals(ZoneKey, "bigmap", System.StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(MapId, "bigmap", System.StringComparison.OrdinalIgnoreCase))
             MovementSystem.RailGate = new OldGasRailGate(DoorSystem.Doors);
         LookSystem = new LookSystem();
         DormancySystem = new DormancySystem(MovementSystem, DoorSystem, botRoster);

@@ -9,23 +9,6 @@
     <PageHeader Title="Factions" OnReset="ResetPage"
                 Description="This config applies wherever the bots run (including headless). Save with the button in the top bar, then start a new raid. Client-side settings (log levels, performance) stay in the in-game F12 menu." />
 
-    @if (ShowFactionMods)
-    {
-    <SettingsCard Title="Faction-mod takeover" OnReset="ResetTakeover"
-                  Subtitle="ON: ORBIT routes these bots like PMCs. OFF: their own mod behaviour wins. Only matters when the faction mod is installed. Save and restart the game after changing takeover.">
-        <OrbitSwitch @bind-Value="Cfg.Factions.TakeOverUntar" Label="Take over UNTAR bots"
-                     Tooltip="UNTAR bots keep their gear and spawns but navigate the map with ORBIT instead of their own checkpoint layers. Includes the raider hunt squads UNTAR orders through MoreBotsAPI (they are not vanilla raiders)." />
-        <OrbitSwitch @bind-Value="Cfg.Factions.TakeOverRuaf" Label="Take over RUAF bots"
-                     Tooltip="Covers both RUAF factions: the base RUAF roles and the RUAF Hardcore Remnant roles." />
-        <OrbitSwitch @bind-Value="Cfg.Factions.TakeOverBlackDivision" Label="Take over Black Division bots"
-                     Tooltip="OFF (default): Black Division keeps its own behaviour layers, as its author designed them." />
-        <OrbitSwitch @bind-Value="Cfg.Factions.TakeOverIsb" Label="Take over ISB bots"
-                     Tooltip="ON by default (requested by ISB's author). White Tusk commanders are always excluded so their always-on hunt behaviour stays intact." />
-        <OrbitSwitch @bind-Value="Cfg.Factions.TakeOverCombineSoldiers" Label="Take over Combine Soldiers bots"
-                     Tooltip="OFF (default): Combine Soldiers keep their own behaviour layers." />
-    </SettingsCard>
-    }
-
     <SettingsCard Title="Vanilla behaviour" OnReset="ResetVanilla"
                   Subtitle="ON: ORBIT leaves these bots on BSG's vanilla brain entirely. Save and restart the game after changing these switches.">
         <OrbitSwitch Value="Cfg.Factions.VanillaScavs" ValueChanged="@((bool v) => SetVanilla(v, x => Cfg.Factions.VanillaScavs = x))" Label="Vanilla scavs"
@@ -41,9 +24,9 @@
         <OrbitSwitch Value="Cfg.Factions.VanillaBloodhounds" ValueChanged="@((bool v) => SetVanilla(v, x => Cfg.Factions.VanillaBloodhounds = x))" Label="Vanilla bloodhounds"
                      Tooltip="Bloodhounds (smugglers / arena spawns) run on BSG's vanilla brain." />
         <OrbitSwitch Value="Cfg.Factions.VanillaBlackDivision" ValueChanged="@((bool v) => SetVanilla(v, x => Cfg.Factions.VanillaBlackDivision = x))" Label="Vanilla Black Division"
-                     Tooltip="Black Division (base game since 1.3.5; Terminal, Icebreaker and the Labs variant, or anywhere a spawn mod puts them), including their squad leaders and followers, run on BSG's vanilla brain. Wedge always keeps his vanilla brain, like other bosses." />
+                     Tooltip="Black Division soldiers, squad leaders and followers run on BSG's vanilla brain. Wedge always keeps his vanilla brain, like other bosses." />
         <OrbitSwitch Value="Cfg.Factions.VanillaRuaf" ValueChanged="@((bool v) => SetVanilla(v, x => Cfg.Factions.VanillaRuaf = x))" Label="Vanilla RUAF"
-                     Tooltip="RUAF soldiers (base game since 1.3.5; Terminal, or anywhere a spawn mod puts them) run on BSG's vanilla brain. RUAF snipers always keep their posts, like scav snipers." />
+                     Tooltip="RUAF soldiers run on BSG's vanilla brain. RUAF snipers always keep their posts, like scav snipers." />
     </SettingsCard>
 
     <SettingsCard Title="Area roaming" OnReset="ResetRoaming"
@@ -63,7 +46,7 @@
                   Subtitle="Applies only while ORBIT directs movement. 0% means walking; higher propensity means more sprinting on travel legs, not a guaranteed percentage of raid time. PMC sprint remains on the Personalities page. Vanilla and SAIN combat movement are unchanged.">
         @foreach (var type in Orbit.Settings.MovementSettings.Defaults().Keys)
         {
-            <OrbitSlider T="float" Label="@type" Value="Cfg.Movement.For(type)"
+            <OrbitSlider T="float" Label="@Orbit.Zones.ZoneBotTypes.Label(type)" Value="Cfg.Movement.For(type)"
                          ValueChanged="@((float v) => Cfg.Movement.SprintByType[type] = v)"
                          Min="0f" Max="1f" Step="0.05f" Fmt="P0" />
         }
@@ -85,19 +68,9 @@
         if (!on) return;
         var ok = await DialogService.ShowMessageBoxAsync(
             "Disable ORBIT on these bots?",
-            "These bots will keep their vanilla behaviour. Enable Ghost movement and Vanilla / faction movement on the Ghost Mode page to keep supported behaviours moving while asleep. Without native movement, they sleep in place. Save your settings and restart the game to apply this change.",
+            "These bots will keep their vanilla behaviour. Enable Ghost movement and Vanilla bot movement on the Ghost Mode page to keep supported behaviours moving while asleep. Without native movement, they sleep in place. Save your settings and restart the game to apply this change.",
             yesText: "Disable ORBIT here", cancelText: "Cancel");
         if (ok != true) apply(false);
-    }
-
-    private void ResetTakeover()
-    {
-        var d = new FactionsConfig();
-        Cfg.Factions.TakeOverUntar = d.TakeOverUntar;
-        Cfg.Factions.TakeOverRuaf = d.TakeOverRuaf;
-        Cfg.Factions.TakeOverBlackDivision = d.TakeOverBlackDivision;
-        Cfg.Factions.TakeOverIsb = d.TakeOverIsb;
-        Cfg.Factions.TakeOverCombineSoldiers = d.TakeOverCombineSoldiers;
     }
 
     private void ResetVanilla()

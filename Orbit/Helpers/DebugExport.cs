@@ -54,7 +54,7 @@ internal static class DebugExport
         {
             var world = Singleton<GameWorld>.Instance;
             if (world == null) return;
-            BeginRaid(MapVariants.ZoneKey(world.LocationId, MapVariants.Detect(world.LocationId)));
+            BeginRaid(world.LocationId);
             // Fika's shared server GUID is available after its connection handshake.
             AttachFika();
         }

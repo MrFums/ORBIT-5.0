@@ -85,6 +85,7 @@ public class ConfigService(ISptLogger<ConfigService> logger)
             ?? throw new InvalidDataException("The config must be a JSON object.");
         if (supplied["config_version"] is { } version && version.GetValue<int>() > new OrbitServerConfig().ConfigVersion)
             throw new InvalidDataException("This config requires a newer ORBIT version.");
+        LegacyMaps.UpgradeConfig(supplied);
         // Map ids are dynamic keys; their nullable leaves explicitly mean inheritance.
         if (supplied.TryGetPropertyValue("map_overrides", out var maps))
         {
@@ -93,8 +94,8 @@ public class ConfigService(ISptLogger<ConfigService> logger)
             defaults["map_overrides"] = maps.DeepClone();
             supplied.Remove("map_overrides");
         }
-        // Rush catalogues contain authored map/variant keys and complete point lists.
-        // Do not drop new variants or restore deleted points through the fixed-setting merge.
+        // Rush catalogues contain authored map keys and complete point lists.
+        // Do not drop maps or restore deleted points through the fixed-setting merge.
         if (supplied["rush"] is System.Text.Json.Nodes.JsonObject rush
             && rush.TryGetPropertyValue("maps", out var rushMaps))
         {
@@ -111,7 +112,6 @@ public class ConfigService(ISptLogger<ConfigService> logger)
         if (upgradeSniper) Orbit.Settings.SniperDefaults.AddTo(parsed.Rush.Maps);
         parsed.Rush.SniperCatalogueVersion = 1;
         BehaviorValidation.Validate(parsed);
-        Orbit.Settings.RushDefaults.SeedCustomsBackport(parsed.Rush.Maps);
         parsed.ConfigVersion = new OrbitServerConfig().ConfigVersion;
         return JsonSerializer.Serialize(parsed, _jsonOptions);
 

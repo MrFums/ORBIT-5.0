@@ -9,7 +9,7 @@ public class ZoneScope
 {
     // Missing/null means all types. An empty selection deliberately disables this zone.
     public string[] BotTypes { get; set; }
-    // Missing/null means every floor. Named floors use the SPT map variant's catalogue.
+    // Missing/null means every floor. Named floors use the map's catalogue.
     public string FloorId { get; set; }
 
     public bool Allows(string botType)
@@ -24,9 +24,17 @@ public class ZoneScope
 
 public static class ZoneBotTypes
 {
+    // Every faction the game itself has. Stored by key in configs and zones, so keys never change.
     public static readonly string[] Keys = {
         "PMC", "Scav", "PlayerScav", "Raider", "Rogue", "Boss", "Follower", "Goons",
-        "Cultist", "Bloodhound", "UNTAR", "RUAF", "BlackDivision", "ISB", "Combine", "Other"
+        "Cultist", "Bloodhound", "BlackDivision", "RUAF", "Other"
+    };
+
+    public static string Label(string key) => key switch
+    {
+        "PMC" => "PMCs", "Scav" => "Scavs", "PlayerScav" => "Player Scavs", "Raider" => "Raiders", "Rogue" => "Rogues",
+        "Boss" => "Bosses", "Follower" => "Boss followers", "Cultist" => "Cultists", "Bloodhound" => "Bloodhounds",
+        "BlackDivision" => "Black Division", "Other" => "Other bots", _ => key
     };
 }
 

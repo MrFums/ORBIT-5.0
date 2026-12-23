@@ -82,15 +82,13 @@ public class GhostModeConfig
     // everything and the loot waits for the players.
     public bool GhostLooting { get; set; } = true;
     // Sleeping squads hear real and simulated firefights. PMC odds follow personality;
-    // other supported bots use their category, with UNTAR/RUAF limited to hunters.
+    // every other bot uses its category.
     public bool GhostHearing { get; set; } = true;
     // Hearing ranges belong to the listening group, independently of investigation odds.
     public float GhostHearingPlayersRange { get; set; } = 350f;
     public float GhostHearingPlayersSuppressedRange { get; set; } = 120f;
     public float GhostHearingVanillaRange { get; set; } = 200f;
     public float GhostHearingVanillaSuppressedRange { get; set; } = 80f;
-    public float GhostHearingFactionsRange { get; set; } = 350f;
-    public float GhostHearingFactionsSuppressedRange { get; set; } = 120f;
     public int GhostHearingMinShots { get; set; } = 4;
     public float GhostHearingCooldownSeconds { get; set; } = 150f;
     public float GhostHearingMemorySeconds { get; set; } = 45f;
@@ -110,10 +108,6 @@ public class GhostModeConfig
     public int GhostHearingRoguesPct { get; set; } = 50;
     public int GhostHearingBloodhoundsPct { get; set; } = 50;
     public int GhostHearingRuafPct { get; set; } = 50;
-    public int GhostHearingUntarRuafHuntersPct { get; set; } = 50;
-    public int GhostHearingRoguesVsRaidersPct { get; set; } = 50;
-    public int GhostHearingArmyOfTwoPct { get; set; } = 75;
-    public int GhostHearingIsbPct { get; set; } = 75;
     public int GhostHearingBlackDivisionPct { get; set; } = 75;
     // "rare" | "normal" | "frequent": scales the ghost-fight contact odds and the per-pair cooldown.
     public string GhostFightFrequency { get; set; } = "normal";
@@ -125,25 +119,17 @@ public class GhostModeConfig
 }
 
 /// <summary>
-/// Mirrors the F12 "02. Factions" section: faction-mod takeover toggles (OFF = the faction mod's
-/// own behaviour wins), vanilla-behaviour opt-outs (ON = ORBIT leaves those vanilla bots alone)
-/// and the roaming toggles.
+/// Which bots keep their vanilla behaviour (ON = ORBIT leaves them alone) and how far each faction may roam.
 /// </summary>
 public class FactionsConfig
 {
-    public bool TakeOverUntar { get; set; }
-    public bool TakeOverRuaf { get; set; }
-    public bool TakeOverBlackDivision { get; set; }
-    public bool TakeOverIsb { get; set; } = true;
-    public bool TakeOverCombineSoldiers { get; set; }
-
     public bool VanillaScavs { get; set; }
     public bool VanillaGoons { get; set; }
     public bool VanillaCultists { get; set; }
     public bool VanillaRaiders { get; set; } = true;
     public bool VanillaRogues { get; set; } = true;
     public bool VanillaBloodhounds { get; set; }
-    // SPT 5.0: the game's own Black Division (blackDivision, pmcBotBlackDiv) and RUAF (vsRF, vsRFFight).
+    // blackDivision, pmcBotBlackDiv; vsRF, vsRFFight.
     public bool VanillaBlackDivision { get; set; }
     public bool VanillaRuaf { get; set; }
 
