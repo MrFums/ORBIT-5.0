@@ -26,7 +26,7 @@ Your settings, presets and zones carry over. If you had a Customs, Interchange o
 
 ## Settings
 
-There's a full [guide](docs/README.md) covering every feature and setting.
+There's a full [guide](https://github.com/MrFums/ORBIT-for-SPT-5/wiki) covering every feature and setting.
 
 Everything is in the web page at `https://127.0.0.1:6969/orbit` while the server is running, or press F12 in game and click **Open web config UI**. Most changes apply next raid. The vanilla switches on the Factions page need a game restart.
 
