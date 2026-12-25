@@ -31,13 +31,16 @@ internal sealed class OperationStep
     internal string ReachDiagnostics => _lastReach.Diagnostics;
     internal Vector3 InteractionPoint => _lastReach.Point;
     internal string CandidateDiagnostics => $"feet={_rejectedFeet} {_candidateRejection.Diagnostics}";
+#if BOT_FIXES
     /// <summary>When above 0, a route standing point must also be within this flat distance of the interaction
     /// surface (set for an awake operator, OperationPlan.AwakeReach). Only route candidates use it: an operator
     /// that cannot find such a spot still interacts from where it stands.</summary>
     internal float MaxFlatReach;
+#endif
     private bool CanStand(Vector3 feet)
     {
         var reach = Evaluate(feet);
+#if BOT_FIXES
         if (reach.Reachable && MaxFlatReach > 0f)
         {
             var gap = reach.Point - feet;
@@ -45,6 +48,7 @@ internal sealed class OperationStep
             if (gap.sqrMagnitude > MaxFlatReach * MaxFlatReach)
                 reach = new(false, "awake-reach", reach.Point);
         }
+#endif
         if (!reach.Reachable) { _candidateRejection = reach; _rejectedFeet = feet; }
         return reach.Reachable;
     }
@@ -58,17 +62,23 @@ internal sealed class OperationStep
         if (Kind == OperationStepKind.Access && Object != null)
         {
             var standing = Object.GetInteractionParameters(feet).InteractionPosition;
+#if SPT5
             // SPT 5.0 [2026-12-08, Interchange KIBA outer door Shopping_Mall_DesignStuff_00050]: the nearest floor a
             // bot can reach is 2.25 m from the door's native standing point on both sides, so the old 2 m rule refused
             // all 17 complete local routes and the operation ended "no advancing route". 2.5 m; the physical reach
             // check that follows (within 4 m of the door surface, correct side, line of sight) still applies, and a
             // keyless unlock does not depend on the standing point.
             if ((feet - standing).sqrMagnitude > AccessStandingRadius * AccessStandingRadius || Mathf.Abs(feet.y - standing.y) > 1.5f)
+#else
+            if ((feet - standing).sqrMagnitude > 4f || Mathf.Abs(feet.y - standing.y) > 1.5f)
+#endif
                 return new(false, "interaction-position", standing);
         }
         return OperationSwitchReach.Evaluate(feet, Object);
     }
+#if SPT5
     private const float AccessStandingRadius = 2.5f;
+#endif
     internal Vector3 Position => WaitAt?.transform.position ?? Exit?.ExfilInteriorPosition ?? Exit?.Position
         ?? (Kind == OperationStepKind.Access && Object is KeycardDoor card && card.DoorState == EDoorState.Locked
             && card.Proxies?.Length > 0 ? card.Proxies[0].transform.position : Object.transform.position);
@@ -94,14 +104,18 @@ internal sealed class MultiStepCatalog
     private readonly List<string> _missing = new();
     internal const string Mall = "Shopping_Mall_DesignStuff_";
 
-    internal MultiStepCatalog(string map, List<Waypoint> exits)
+    internal MultiStepCatalog(string map, List<Waypoint> exits, string mapKey = null)
     {
         _exits = exits;
-        _mapKey = map;
+        _mapKey = mapKey ?? map;
         MultiStepAccess.Reset();
         OperationSwitchReach.Reset();
         map = map.ToLowerInvariant();
+#if SPT5
         if (map != "interchange" && map != "rezervbase" && map != "bigmap" && map != "laboratory") return;
+#else
+        if (map != "interchange" && map != "rezervbase" && map != "bigmap") return;
+#endif
         foreach (var obj in UnityEngine.Object.FindObjectsOfType<WorldInteractiveObject>(true))
             if (!string.IsNullOrEmpty(obj.Id)) _objects[obj.Id] = obj;
         if (map == "interchange")
@@ -109,11 +123,16 @@ internal sealed class MultiStepCatalog
             // SPT 5.0 port: in 1.3.5 KIBA's inner door is door_Shopping_Mall_DesignMain_00000 (a DoorSwitch, was
             // Mall 00049), and KIBA has its own alarm (00057) with its own console (00059, Node_Alarm_Kiba_Console).
             Add("kiba", "KIBA", false, Mall + "00055",
+#if SPT5
                 Step("Mall power", Mall + "00055"),
                 Step("Disable KIBA alarm", Mall + "00059", alarm: true) ?? Step("Disable mall alarm", Mall + "00058", alarm: true),
                 Step("Unlock outer door", Mall + "00050"),
                 Step("Unlock inner door", KibaInner) ?? Step("Unlock inner door", Mall + "00049"),
                 Loot(KibaInner) ?? Loot(Mall + "00049"));
+#else
+                Step("Mall power", Mall + "00055"), Step("Disable mall alarm", Mall + "00058", alarm: true),
+                Step("Unlock outer door", Mall + "00050"), Step("Unlock inner door", Mall + "00049"), Loot(Mall + "00049"));
+#endif
             Add("ultra", "ULTRA Medical", false, Mall + "00055",
                 Step("Mall power", Mall + "00055"), Step("Unlock medical room", Mall + "00052"), Loot(Mall + "00052"));
             Add("object21ws", "Object 21WS", false, Mall + "00055",
@@ -150,6 +169,7 @@ internal sealed class MultiStepCatalog
                 Step("Hermetic lever", "autoId_00632_EXFIL", approach: new Vector3(-60.083f, -7.042f, 76.826f)),
                 ExitStep("Reach active exit", "EXFIL_Bunker", OperationStepKind.Extract));
         }
+#if SPT5
         else if (map == "laboratory")
         {
             // Labs on game 1.3.5 (switch survey 2026-12-15): no map-wide power. Each elevator has its own chain on the
@@ -191,6 +211,7 @@ internal sealed class MultiStepCatalog
                 Log.Info($"MULTISTEP: Labs blackout offered this raid (chance {blackoutChance:P0})");
             }
         }
+#endif
         else
         {
             Add("zb013", "ZB-013", true, "custom_DesignStuff_00034",

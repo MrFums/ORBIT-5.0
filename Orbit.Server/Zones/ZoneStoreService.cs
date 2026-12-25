@@ -1,5 +1,5 @@
-using System.Reflection;
 using System.Text.Json;
+using System.Reflection;
 using Orbit.Server.Config;
 using Orbit.Settings;
 using SPTarkov.Common.Models.Logging;
@@ -20,19 +20,33 @@ public partial class ZoneStoreService(ISptLogger<ZoneStoreService> logger)
     // ORBIT map ids (BSG location ids as the client sees them).
     public static readonly string[] MapIds =
     [
+#if SPT5
         "bigmap", "factory4_day", "factory4_night", "Interchange", "laboratory", "Labyrinth",
         "Lighthouse", "RezervBase", "Sandbox", "Sandbox_high", "Shoreline", "TarkovStreets", "Woods",
+#else
+        "bigmap", CustomsBackport.Key, "factory4_day", "factory4_night", "Interchange", "Interchange@rework", "laboratory", "Labyrinth",
+        "Lighthouse", "Lighthouse@rework", "RezervBase", "Sandbox", "Sandbox_high", "Shoreline", "TarkovStreets", "Woods",
+#endif
     ];
 
     public static readonly Dictionary<string, string> MapLabels = new()
     {
         ["bigmap"] = "Customs",
+#if SPT41
+        [CustomsBackport.Key] = "Customs 1.3 (Fums)",
+#endif
         ["factory4_day"] = "Factory (day)",
         ["factory4_night"] = "Factory (night)",
         ["Interchange"] = "Interchange",
+#if SPT41
+        ["Interchange@rework"] = "Interchange (1.0 rework)",
+#endif
         ["laboratory"] = "The Lab",
         ["Labyrinth"] = "Labyrinth",
         ["Lighthouse"] = "Lighthouse",
+#if SPT41
+        ["Lighthouse@rework"] = "Lighthouse (1.0 rework)",
+#endif
         ["RezervBase"] = "Reserve",
         ["Sandbox"] = "Ground Zero",
         ["Sandbox_high"] = "Ground Zero (21+)",
@@ -40,6 +54,14 @@ public partial class ZoneStoreService(ISptLogger<ZoneStoreService> logger)
         ["TarkovStreets"] = "Streets of Tarkov",
         ["Woods"] = "Woods",
     };
+    /// <summary>"Interchange@rework" -> "Interchange": map reworks that keep BSG's location id are keyed
+    /// "{id}@{variant}" (detected per raid by the client); the base id serves display-only data such as
+    /// the baked BotZone positions.</summary>
+    public static string BaseMapId(string mapId)
+    {
+        var at = mapId.IndexOf('@');
+        return at < 0 ? mapId : mapId[..at];
+    }
 
     // Client-contract serialization: exact member names (see ZoneModels.cs).
     private static readonly JsonSerializerOptions _json = new()
@@ -72,7 +94,11 @@ public partial class ZoneStoreService(ISptLogger<ZoneStoreService> logger)
             var path = PathFor(mapId);
             if (!File.Exists(path))
             {
+#if SPT5
                 var seed = ReadEmbeddedDefault(mapId);
+#else
+                var seed = mapId == CustomsBackport.Key ? GetZonesLocked(CustomsBackport.BaseId) : ReadEmbeddedDefault(mapId);
+#endif
                 NormalizeNativeFloors(mapId, seed);
                 Directory.CreateDirectory(ZonesDir);
                 File.WriteAllText(path, JsonSerializer.Serialize(seed, _json));
@@ -222,8 +248,18 @@ public partial class ZoneStoreService(ISptLogger<ZoneStoreService> logger)
     /// its 21+ twin.</summary>
     private static readonly Dictionary<string, string> _siblings = new()
     {
+#if SPT41
+        [CustomsBackport.BaseId] = CustomsBackport.Key,
+        [CustomsBackport.Key] = CustomsBackport.BaseId,
+#endif
         ["Sandbox"] = "Sandbox_high",
         ["Sandbox_high"] = "Sandbox",
+#if SPT41
+        ["Interchange"] = "Interchange@rework",
+        ["Interchange@rework"] = "Interchange",
+        ["Lighthouse"] = "Lighthouse@rework",
+        ["Lighthouse@rework"] = "Lighthouse",
+#endif
     };
 
     public static string? SiblingOf(string mapId) => _siblings.TryGetValue(mapId, out var sibling) ? sibling : null;
@@ -386,7 +422,11 @@ public partial class ZoneStoreService(ISptLogger<ZoneStoreService> logger)
         try
         {
             var asm = Assembly.GetExecutingAssembly();
+#if SPT5
             using var stream = asm.GetManifestResourceStream($"Orbit.Server.Resources.Zones.{mapId}.json");
+#else
+            using var stream = asm.GetManifestResourceStream($"Orbit.Server.Resources.Zones.{CustomsBackport.ReferenceMap(mapId)}.json");
+#endif
             if (stream != null)
             {
                 using var reader = new StreamReader(stream);

@@ -223,7 +223,11 @@ internal sealed class PatrolMedicalCare
                 _lastPart = target;
                 _lastAid = selected;
                 _pendingAid = true;
+#if SPT5
                 med.FirstAid.TryApplyToCurrentPart(new Il2CppSystem.Nullable<int>()); // SPT 5.0: a left-out Nullable defaults to null and throws
+#else
+                med.FirstAid.TryApplyToCurrentPart();
+#endif
                 OwnsTreatment = med.FirstAid.Using;
                 if (OwnsTreatment && Surgery.Requested) Surgery.Cancel();
             }
@@ -247,7 +251,11 @@ internal sealed class PatrolMedicalCare
                     : buff.BuffType != EStimulatorBuffType.HealthRate || buff.Value <= 0) continue;
                 var stims = agent.Bot.Medecine.Stimulators;
                 stims._stimulator = stim;
+#if SPT5
                 stims.TryApply(false, new Il2CppSystem.Nullable<int>()); // SPT 5.0: a left-out Nullable defaults to null and throws
+#else
+                stims.TryApply();
+#endif
                 if (stims.Using)
                 {
                     OwnsTreatment = true;

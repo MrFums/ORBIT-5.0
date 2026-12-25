@@ -68,7 +68,6 @@ namespace Orbit.Entities
     public class AreaSweepPool
     {
         public const int MaxCandidates = 32;
-        public const float SweepDistance = 100f; // SPT 5.0 port: managed raycasts, misses report the sweep distance
         public void Poll() { }
         public void FlushScheduled() { }
         public void Retire(AreaSweepJob job) { }

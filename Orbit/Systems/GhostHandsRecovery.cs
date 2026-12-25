@@ -10,6 +10,7 @@ namespace Orbit.Systems;
 
 internal static class GhostHandsRecovery
 {
+#if BOT_FIXES
     // SPT 5.0 [2026-12-09, RaidTest SwapProbe, raid 38]: a weapon change asked for while the body was asleep (its
     // GameObject off) never gets past its first step: the body's animator is frozen, so the old weapon's "put away"
     // never ends (RemoveFromHandsEventArgs at Begin forever, the inventory blocked, the bot unable to switch guns or
@@ -74,18 +75,29 @@ internal static class GhostHandsRecovery
             var e = events[i];
             if (e == null) continue;
             string type;
+#if SPT5
             try { type = e.GetIl2CppType().Name; } catch { continue; }
+#else
+            type = e.GetType().Name;
+#endif
             if (type.IndexOf("Hands", System.StringComparison.Ordinal) < 0) continue;
             what = type + ":" + e.Status;
+#if SPT5
             key = e.Pointer.ToInt64() + ":" + what;
+#else
+            key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(e) + ":" + what;
+#endif
             return true;
         }
         return false;
     }
+#endif
 
     internal static void Tick(Agent agent)
     {
+#if BOT_FIXES
         FinishStuckChange(agent);
+#endif
         if (!agent.GhostHandsResync || agent.IsDormant || !agent.IsActive || Time.time < agent.GhostHandsRetryAt) return;
         agent.GhostHandsRetryAt = Time.time + 1f;
         var bot = agent.Bot;

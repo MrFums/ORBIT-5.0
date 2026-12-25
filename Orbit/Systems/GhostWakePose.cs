@@ -16,6 +16,7 @@ internal readonly struct GhostWakePose
         _player = player;
         _position = player.Position;
         _rotation = player.Transform.rotation;
+#if BOT_FIXES
     }
 
     // The steering's own facing is stale after a ghost spell: the first turn after waking went the long way round
@@ -27,6 +28,7 @@ internal readonly struct GhostWakePose
         forward.y = 0f;
         if (bot?.Steering == null || forward.sqrMagnitude < .01f) return;
         bot.Steering.LookToDirection(forward.normalized, 100000f);
+#endif
     }
 
     internal void RestoreIfMoved(string stage)

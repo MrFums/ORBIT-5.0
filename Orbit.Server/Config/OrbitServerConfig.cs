@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using Orbit.Server.Web;
+
 namespace Orbit.Server.Config;
 
 /// <summary>
@@ -64,7 +67,9 @@ public class GhostModeConfig
     public bool DormantCultists { get; set; } = true;
     public bool DormantRaiders { get; set; } = true;
     public bool DormantBloodhounds { get; set; } = true;
+    [JsonIgnore(Condition = Spt.On5)]
     public bool DormantBlackDivision { get; set; } = true;
+    [JsonIgnore(Condition = Spt.On5)]
     public bool DormantRuaf { get; set; } = true;
     public bool DormantOthers { get; set; } = true;
     // ON (default): no population floor at all, far from every human the whole map may sleep.
@@ -89,6 +94,10 @@ public class GhostModeConfig
     public float GhostHearingPlayersSuppressedRange { get; set; } = 120f;
     public float GhostHearingVanillaRange { get; set; } = 200f;
     public float GhostHearingVanillaSuppressedRange { get; set; } = 80f;
+    [JsonIgnore(Condition = Spt.On41)]
+    public float GhostHearingFactionsRange { get; set; } = 350f;
+    [JsonIgnore(Condition = Spt.On41)]
+    public float GhostHearingFactionsSuppressedRange { get; set; } = 120f;
     public int GhostHearingMinShots { get; set; } = 4;
     public float GhostHearingCooldownSeconds { get; set; } = 150f;
     public float GhostHearingMemorySeconds { get; set; } = 45f;
@@ -107,7 +116,16 @@ public class GhostModeConfig
     public int GhostHearingRaidersPct { get; set; } = 50;
     public int GhostHearingRoguesPct { get; set; } = 50;
     public int GhostHearingBloodhoundsPct { get; set; } = 50;
+    [JsonIgnore(Condition = Spt.On5)]
     public int GhostHearingRuafPct { get; set; } = 50;
+    [JsonIgnore(Condition = Spt.On41)]
+    public int GhostHearingUntarRuafHuntersPct { get; set; } = 50;
+    [JsonIgnore(Condition = Spt.On41)]
+    public int GhostHearingRoguesVsRaidersPct { get; set; } = 50;
+    [JsonIgnore(Condition = Spt.On41)]
+    public int GhostHearingArmyOfTwoPct { get; set; } = 75;
+    [JsonIgnore(Condition = Spt.On41)]
+    public int GhostHearingIsbPct { get; set; } = 75;
     public int GhostHearingBlackDivisionPct { get; set; } = 75;
     // "rare" | "normal" | "frequent": scales the ghost-fight contact odds and the per-pair cooldown.
     public string GhostFightFrequency { get; set; } = "normal";
@@ -123,6 +141,16 @@ public class GhostModeConfig
 /// </summary>
 public class FactionsConfig
 {
+    [JsonIgnore(Condition = Spt.On41)]
+    public bool TakeOverUntar { get; set; }
+    [JsonIgnore(Condition = Spt.On41)]
+    public bool TakeOverRuaf { get; set; }
+    [JsonIgnore(Condition = Spt.On41)]
+    public bool TakeOverBlackDivision { get; set; }
+    [JsonIgnore(Condition = Spt.On41)]
+    public bool TakeOverIsb { get; set; } = true;
+    [JsonIgnore(Condition = Spt.On41)]
+    public bool TakeOverCombineSoldiers { get; set; }
     public bool VanillaScavs { get; set; }
     public bool VanillaGoons { get; set; }
     public bool VanillaCultists { get; set; }
@@ -130,7 +158,9 @@ public class FactionsConfig
     public bool VanillaRogues { get; set; } = true;
     public bool VanillaBloodhounds { get; set; }
     // blackDivision, pmcBotBlackDiv; vsRF, vsRFFight.
+    [JsonIgnore(Condition = Spt.On5)]
     public bool VanillaBlackDivision { get; set; }
+    [JsonIgnore(Condition = Spt.On5)]
     public bool VanillaRuaf { get; set; }
 
     // Percentage of each faction's squads that roll permission to leave their spawn area and use
@@ -139,7 +169,9 @@ public class FactionsConfig
     public int ScavAreaRoamingPct { get; set; } = 20;
     public int GoonAreaRoamingPct { get; set; } = 100;
     public int BloodhoundAreaRoamingPct { get; set; } = 100;
+    [JsonIgnore(Condition = Spt.On5)]
     public int BlackDivisionAreaRoamingPct { get; set; } = 100;
+    [JsonIgnore(Condition = Spt.On5)]
     public int RuafAreaRoamingPct { get; set; } = 100;
 }
 
@@ -157,7 +189,9 @@ public class LootConfig
     public bool LootScav { get; set; } = true;
     public bool LootPlayerScav { get; set; } = true;
     public bool LootGoons { get; set; }
+    [JsonIgnore(Condition = Spt.On5)]
     public bool LootBlackDivision { get; set; }
+    [JsonIgnore(Condition = Spt.On5)]
     public bool LootRuaf { get; set; }
 
     public float DetectDistance { get; set; } = 80f;

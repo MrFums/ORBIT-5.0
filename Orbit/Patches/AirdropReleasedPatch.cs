@@ -3,7 +3,6 @@ using System.Reflection;
 using EFT;
 using EFT.Airdrop;
 using EFT.Interactive;
-using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace Orbit.Patches;
@@ -13,6 +12,7 @@ public class AirdropReleasedPatch : ModulePatch
 {
     internal static event Action<LootableContainer, Vector3> OnAirdropReleased;
 
+#if SPT5
     // SPT 5.0: AirdropReached is inlined into ProcessFlyToAirdrop on 1.3.5 (PatchCheck), so a patch on it never
     // fires. ProcessFlyToAirdrop runs every frame of the approach and sets _flyToExit when the plane reaches the
     // drop point (where 4.1 called AirdropReached): report once per plane on that change.
@@ -21,12 +21,19 @@ public class AirdropReleasedPatch : ModulePatch
     protected override MethodBase GetTargetMethod() => typeof(ServerPlane).GetMethod(nameof(ServerPlane.ProcessFlyToAirdrop));
 
     internal static void Clear() => Released.Clear();
+#else
+    protected override MethodBase GetTargetMethod() => typeof(ServerPlane).GetMethod(nameof(ServerPlane.AirdropReached));
+#endif
 
     [PatchPostfix]
     private static void Postfix(ServerPlane __instance)
     {
+#if SPT5
         if (__instance == null || !__instance._flyToExit || !Released.Add(__instance.Pointer)) return;
         if (OnAirdropReleased == null || __instance._airdrop == null) return;
+#else
+        if (OnAirdropReleased == null || __instance?._airdrop == null) return;
+#endif
         try
         {
             var container = __instance._airdrop.GetComponentInChildren<LootableContainer>();

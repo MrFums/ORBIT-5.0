@@ -56,13 +56,13 @@ namespace Orbit.Entities
     }
     public class Stuck
     {
-        internal readonly LocalEscapeSearch LocalEscape=new();public bool IdleRescueIntent;public bool IdleRescueNotStranded;public float IdleRescueLastObservedAt=-1;public float AvoidPinnedAt=-1f;
+        internal readonly LocalEscapeSearch LocalEscape=new();public bool IdleRescueIntent;public float IdleRescueLastObservedAt=-1;
         public HardStuck Hard=new();public SoftStuck Soft=new();public int GhostInvalidPathStreak;
         internal readonly OrbitMovementRecovery Recovery=new();
         public Vector3 IdleRescueAnchor;public float IdleRescueSince=-1,IdleRescueLastMovingAt=-1;
     }
     public partial class Agent { public Stuck Stuck=new(); }
-    public partial class Squad { public int ConsecutiveDispatchFailures;public float NextDispatchAttemptAt;public Agent Leader; }
+    public partial class Squad { public int ConsecutiveDispatchFailures;public float NextDispatchAttemptAt; }
     public partial class Bot {public bool IsDead;}
     public class MovementContext
     {
@@ -84,11 +84,9 @@ namespace Orbit.Systems
     public partial class MovementSystem
     {
         private static bool IsNativeTraversal(Player player) => player.MovementContext.InNativeTraversal;
-        internal bool LogStuckProbe(Agent agent, string source = "repath") => true;
         private readonly WaypointSystem _waypointSystem=new();
         private bool IsPathComplete(Vector3 a,Vector3 b)=>NavMesh.CalculatePath(a,b,NavMesh.AllAreas,_rescuePath)&&_rescuePath.status==NavMeshPathStatus.PathComplete;
         private readonly NavMeshPath _rescuePath=new();
-        private bool IsPathCompleteForAgent(Agent agent,Vector3 a,Vector3 b)=>IsPathComplete(a,b)&&!agent.Stuck.Recovery.Avoid.Touches(_rescuePath.corners,out _);
         private readonly List<Player> _humanPlayers=new();
         private static LayerMask TeleportVisLayerMask=new(){value=1};
         public bool SourceSafe=true;
@@ -107,4 +105,4 @@ namespace Orbit.Systems
     }
 }
 namespace Orbit.Navigation { public static class DangerZones {public static bool IsInside(Vector3 p)=>false;} }
-namespace Orbit.Systems { public partial class WaypointSystem {public void ClearSquadUnreachability(Squad squad){} internal int SquadUnreachableCount(Squad squad)=>0; internal static readonly System.Collections.Generic.List<Orbit.Navigation.Waypoint> NearForTest=new(); internal void CollectWaypointsNear(UnityEngine.Vector3 pos,float radius,System.Collections.Generic.List<Orbit.Navigation.Waypoint> into){into.AddRange(NearForTest);} } }
+namespace Orbit.Systems { public partial class WaypointSystem {public void ClearSquadUnreachability(Squad squad){} } }

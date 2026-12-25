@@ -24,9 +24,9 @@ internal static class NativeGhostCorpse
     private static readonly Func<BotDeadBodyWork, bool> Looking = Reader<bool>("_lookInProgress");
     private static readonly Func<BotDeadBodyWork, float> NextCloseCheck = Reader<float>("_nextCheckClose");
     private static readonly Func<BotDeadBodyWork, bool> LastClose = Reader<bool>("_lastDesicion");
-    private static readonly Func<BotDeadBodyWork, Il2CppSystem.Threading.Tasks.Task> MoveTask = Reader<Il2CppSystem.Threading.Tasks.Task>("_moveItemTask");
+    private static readonly Func<BotDeadBodyWork, GameTask> MoveTask = Reader<GameTask>("_moveItemTask");
     private static readonly Func<BotDeadBodyWork, int> Index = Reader<int>("_curItemIndex");
-    private static readonly Func<BotDeadBodyWork, Il2CppSystem.Collections.Generic.List<Item>> Items = Reader<Il2CppSystem.Collections.Generic.List<Item>>("_itemsCache");
+    private static readonly Func<BotDeadBodyWork, GameItems> Items = Reader<GameItems>("_itemsCache");
     private static readonly Func<BotDeadBodyWork, int> State = StateReader();
     private static readonly Orbit.Helpers.GameTable<BotDeadBodyWork, Transfer> Transfers = new();
     private static readonly Orbit.Helpers.GameTable<BotDeadBodyWork, Report> Reports = new();
@@ -34,7 +34,7 @@ internal static class NativeGhostCorpse
     private sealed class Report { internal object Body; }
     private sealed class Transfer
     {
-        internal Il2CppSystem.Threading.Tasks.Task Task;
+        internal GameTask Task;
         internal Item Item;
         internal object Body;
         internal float Started;

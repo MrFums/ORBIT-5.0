@@ -5,14 +5,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>Orbit.Server</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version Condition="'$(SptIs5)' == 'true'">1.0.0</Version>
+    <Version Condition="'$(SptIs41)' == 'true'">3.6.0</Version>
     <RootNamespace>Orbit.Server</RootNamespace>
-    <!-- No PDB and no build paths in the shipped DLL. -->
-    <DebugType>none</DebugType>
-    <PathMap>$(MSBuildProjectDirectory)=/_/</PathMap>
-    <!-- SPT 5.0 server root (DLL references + deploy target): the SPT folder from spt-path.txt at the repository
-         root (gitignored) + \SPT_Runtime, or -p:SPT_DIR=... -->
-    <SPT_DIR Condition=" '$(SPT_DIR)' == '' And Exists('$(MSBuildThisFileDirectory)..\spt-path.txt')">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\spt-path.txt').Trim())\SPT_Runtime</SPT_DIR>
+    <!-- the SPT server (DLL references + deploy target): SPT_Runtime in the SPT folder -->
+    <SPT_DIR Condition="'$(SPT_DIR)' == ''">$(SPTPath)/SPT_Runtime</SPT_DIR>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,6 +19,12 @@
   <ItemGroup>
     <!-- Per-map zone defaults, seeded from the client's compiled-in defaults (Config/Maps/Zones). -->
     <EmbeddedResource Include="Resources\Zones\*.json" LogicalName="Orbit.Server.Resources.Zones.%(Filename)%(Extension)" />
+    <!-- 5.0's Interchange is another layout than 4.1's, and only 4.1 has map reworks as maps of their own -->
+    <!-- The update page only exists for SPT 5. -->
+    <Content Remove="Web\Pages\Updates.razor" Condition="'$(SptIs41)' == 'true'" />
+    <EmbeddedResource Remove="Resources\Zones\*@rework.json;Resources\Zones\Interchange.Spt41.json" Condition="'$(SptIs5)' == 'true'" />
+    <EmbeddedResource Remove="Resources\Zones\Interchange.json;Resources\Zones\Interchange.Spt41.json" Condition="'$(SptIs41)' == 'true'" />
+    <EmbeddedResource Include="Resources\Zones\Interchange.Spt41.json" LogicalName="Orbit.Server.Resources.Zones.Interchange.json" Condition="'$(SptIs41)' == 'true'" />
   </ItemGroup>
 
   <ItemGroup>
@@ -38,8 +41,8 @@
     <Compile Include="..\Shared\*.cs" Link="Zones\%(Filename)%(Extension)" />
   </ItemGroup>
 
-  <Target Name="EnsureSptDir" BeforeTargets="Build">
-    <Error Condition="!Exists('$(SPT_DIR)\SPTarkov.Server.Core.dll')" Text="SPT_DIR does not point at a valid SPT 5.0 server (SPTarkov.Server.Core.dll not found)." />
+  <Target Name="EnsureSptDir" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('$(SPT_DIR)\SPTarkov.Server.Core.dll')" Text="SPT_DIR does not point at a valid SPT $(Spt) server (SPTarkov.Server.Core.dll not found)." />
   </Target>
 
   <PropertyGroup>

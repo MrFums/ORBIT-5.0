@@ -17,6 +17,10 @@
 <MudContainer MaxWidth="MaxWidth.ExtraLarge">
     <div class="d-flex align-center mb-1 flex-wrap" style="gap:12px">
         <MudText Typo="Typo.h5">Zone editor</MudText>
+        @if (!Spt.Is5)
+        {
+            <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Outlined">New in 2.0</MudChip>
+        }
         <MudSpacer />
         <MudSelect T="string" Value="_mapId" ValueChanged="LoadMap" Label="Map" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Style="min-width:220px">
             @foreach (var id in ZoneStoreService.MapIds)

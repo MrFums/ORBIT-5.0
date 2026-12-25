@@ -955,7 +955,9 @@ internal class BotLootState
         // Phase-2 dormant looting: the session runs data-only (no animations, delays or equips) when the
         // agent sleeps. Re-set every session — the same handler serves awake sessions later.
         _brain.DormantMode = _agent.IsDormant;
+#if BOT_FIXES
         Log.Info($"LOOT MODE: {_agent} {(_agent.IsDormant ? "data-only (asleep)" : "animated (awake)")} kind={lootKind} target={_location.Target?.name} retry={_inventoryRetries}");
+#endif
 
         // Snapshot cumulative looted value so we can tell at the end whether the bot actually pocketed
         // anything (vs. opening the container and skipping everything because items were below the value
@@ -974,7 +976,11 @@ internal class BotLootState
                 else
                 {
                     _agent.Bot.SetPose(0.25f);
+#if BOT_FIXES
                     Orbit.Looting.LootLook.Face(_agent.Bot, loot.transform.position);
+#else
+                    _agent.Bot.Steering.LookToPoint(loot.transform.position);
+#endif
                 }
             }
             catch (System.Exception e)
@@ -1011,6 +1017,7 @@ internal class BotLootState
         }
         if (!_started) return;
 
+#if BOT_FIXES
         // SPT 5.0 fix: a session that began while the bot slept runs data-only (no kneel, no pauses). When the bot
         // woke mid-session it kept taking items that way in front of the player, looting "with its mind". Stop the
         // data-only session and start the same target again as an awake session; the session guard (OwnsSession)
@@ -1023,6 +1030,7 @@ internal class BotLootState
             _inventoryRetryAt = Time.time + .5f;
             return;
         }
+#endif
 
         // Pickup can destroy or pool the target. Reconcile a completed transfer before inspecting that
         // target, the watchdog or combat flags, so a successful pickup is not turned into a failure.

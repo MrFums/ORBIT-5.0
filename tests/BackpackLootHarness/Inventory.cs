@@ -199,7 +199,7 @@ namespace EFT.InventoryLogic
 }
 namespace Orbit.Looting
 {
-    internal static class Log { public static bool DebugEnabled => false; public static void Debug(string _) {} public static void Info(string _) {} }
+    internal static class Log { public static bool DebugEnabled => false; public static void Debug(string _) {} }
     internal static class ItemPriceLookup { public static float GetPrice(Item i) => i.Price; }
     internal static class PackNStrapCompat { public static bool IsProtected(Item i) => i.Protected; }
     internal static class LootWorkBudget { public static Task Checkpoint(CancellationToken ct) { ct.ThrowIfCancellationRequested(); return Task.CompletedTask; } }

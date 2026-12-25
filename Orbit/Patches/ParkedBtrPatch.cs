@@ -1,8 +1,8 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using EFT.Vehicle;
 using HarmonyLib;
 using Orbit.Systems;
-using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace Orbit.Patches;

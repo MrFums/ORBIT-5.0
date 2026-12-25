@@ -2,7 +2,6 @@ using System;
 using System.Reflection;
 using EFT.Airdrop;
 using EFT.Interactive;
-using SPTushonka.Reflection.Patching;
 
 namespace Orbit.Patches;
 

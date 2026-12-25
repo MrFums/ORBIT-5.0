@@ -128,8 +128,12 @@ internal sealed class WorldSyncBridge : IDisposable
         }
     }
 
+#if SPT5
     // SPT 5.0 port: Singleton<T> needs an IL2CPP T, and IFikaGame is managed; Fika 3 keeps the game in FikaGlobals.
     private static float RaidTime => global::Fika.Core.Main.Utils.FikaGlobals.FikaGame?.GameController?.GameInstance?.PastTime ?? 0f;
+#else
+    private static float RaidTime => Singleton<IFikaGame>.Instance?.GameController?.GameInstance?.PastTime ?? 0f;
+#endif
 
     private OrbitWorldPacket Packet(WorldMessage kind, string id = null)
         => new() { Protocol = OrbitWorldPacket.Version, Kind = kind, Id = id, Session = _session, Revision = ++_revision };

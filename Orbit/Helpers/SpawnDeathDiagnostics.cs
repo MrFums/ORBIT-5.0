@@ -6,7 +6,6 @@ using EFT;
 using HarmonyLib;
 using Orbit.Navigation;
 using Orbit.Systems;
-using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.AI;
 

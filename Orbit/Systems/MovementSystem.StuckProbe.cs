@@ -1,3 +1,4 @@
+#if BOT_FIXES
 using System.Collections.Generic;
 using System.Text;
 using EFT.Interactive;
@@ -295,3 +296,4 @@ public partial class MovementSystem
             LeafMask, QueryTriggerInteraction.Ignore);
     }
 }
+#endif

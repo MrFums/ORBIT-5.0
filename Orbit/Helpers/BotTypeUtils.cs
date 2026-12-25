@@ -159,8 +159,12 @@ public static class BotTypeUtils
     public static bool IsScavSide(Profile profile)
     {
         if (profile == null || profile.Side != EPlayerSide.Savage) return false;
+#if SPT5
         var role = profile.Info?.Settings?.Role;
         return !(role.HasValue && role.Value.IsPMC());
+#else
+        return true;
+#endif
     }
 
     /// <summary>SPT 5.0 [2026-12-08]: an AI scav: scav side, not a PMC (see <see cref="IsScavSide"/>), not a player scav.</summary>
@@ -169,10 +173,7 @@ public static class BotTypeUtils
     public static bool IsScav(this WildSpawnType wildSpawnType)
         => wildSpawnType is WildSpawnType.assault or WildSpawnType.assaultGroup;
 
-    /// <summary>
-    /// The Goons trio: Knight (boss) + Big Pipe + Bird Eye (followers). Treated as a unit by dispatcher rules
-    /// — same roaming behaviour, same local-pin opt-in.
-    /// </summary>
+#if SPT5
     /// <summary>SPT 5.0: the game's own Black Division (stock spawns on Terminal, Icebreaker and
     /// the Labs variant, spawn mods put them anywhere). Same grouping as SAIN: bossBullyBlackDiv is not Reshala but a
     /// Black Division squad leader (BD callsigns and voices) with 2-4 followerBullyBlackDiv. Wedge is a boss of his own
@@ -190,7 +191,16 @@ public static class BotTypeUtils
         => wildSpawnType is WildSpawnType.vsRF
             or WildSpawnType.vsRFFight
             or WildSpawnType.vsRFSniper;
+#else
+    // only 5.0 has these two in the base game
+    public static bool IsBlackDivision(this WildSpawnType wildSpawnType) => false;
+    public static bool IsRuaf(this WildSpawnType wildSpawnType) => false;
+#endif
 
+    /// <summary>
+    /// The Goons trio: Knight (boss) + Big Pipe + Bird Eye (followers). Treated as a unit by dispatcher rules
+    /// — same roaming behaviour, same local-pin opt-in.
+    /// </summary>
     public static bool IsGoon(this WildSpawnType wildSpawnType)
         => wildSpawnType is WildSpawnType.bossKnight
             or WildSpawnType.followerBigPipe

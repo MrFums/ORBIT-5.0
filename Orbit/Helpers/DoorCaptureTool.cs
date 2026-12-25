@@ -7,13 +7,10 @@ using System.Threading.Tasks;
 using Comfort.Common;
 using EFT;
 using EFT.Interactive;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Orbit.Core;
 using Orbit.Navigation;
 using Orbit.Settings;
 using Orbit.Systems;
-using SPTushonka.Common.Http;
 using UnityEngine;
 using UnityEngine.AI;
 using Object = UnityEngine.Object;
@@ -81,7 +78,8 @@ internal static class DoorCaptureTool
         if (!MultiStepAccess.CanForceUnlock(door))
         { Notice("Door ID copied. This powered door requires its access sequence and cannot use Marked Rush."); return; }
 
-        var map = OrbitSingleton<OrbitManager>.Instance?.MapId ?? world.LocationId;
+        var map = Singleton<OrbitManager>.Instance?.ZoneKey
+            ?? MapVariants.ZoneKey(world.LocationId, MapVariants.Detect(world.LocationId));
         if (!RushDefaults.IsMarkedRushTarget(map, door.Id))
         { Notice("Door ID copied. This room's access is not supported by Marked Rush."); return; }
         var approach = door.GetInteractionParameters(player.Position).InteractionPosition;
@@ -154,7 +152,7 @@ internal static class DoorCaptureTool
         var client = RequestHandler.HttpClient;
         using var request = client.CreateNewHttpRequest(body == null ? HttpMethod.Get : HttpMethod.Post, path);
         if (body != null)
-            request.Content = new ByteArrayContent(SPTushonka.Common.Http.Zlib.Compress(
+            request.Content = new ByteArrayContent(Zip.Compress(
                 Encoding.UTF8.GetBytes(OrbitJson.Serialize(body))));
         using var response = await client.HttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
@@ -168,12 +166,19 @@ internal static class DoorCaptureTool
             buffer.Write(chunk, 0, read);
         }
         var data = buffer.ToArray();
-        if (SPTushonka.Common.Http.Zlib.IsCompressed(data)) data = SPTushonka.Common.Http.Zlib.Decompress(data);
+        if (Zip.IsCompressed(data)) data = Zip.Decompress(data);
         if (data.Length > 32768) throw new InvalidDataException("Invalid door capture response.");
+#if SPT5
         var json = OrbitJson.ParseObject(Encoding.UTF8.GetString(data));
         var reply = OrbitJson.ToObject<MarkedDoorCaptureReply>(json);
         // Require an explicit version marker, including when an older server returns an empty object.
         if (reply == null || !json.TryGetPropertyValue("Format", out var format) || OrbitJson.TextOrNull(format) != MarkedDoorCaptureReply.FormatName)
+#else
+        var json = Newtonsoft.Json.Linq.JObject.Parse(Encoding.UTF8.GetString(data));
+        var reply = json.ToObject<MarkedDoorCaptureReply>();
+        // Require an explicit version marker, including when an older server returns an empty object.
+        if (reply == null || !json.TryGetValue("Format", out var format) || (string)format != MarkedDoorCaptureReply.FormatName)
+#endif
             throw new InvalidDataException("Update the ORBIT server mod to use door capture.");
         return reply;
     }

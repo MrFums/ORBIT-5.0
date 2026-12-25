@@ -1,4 +1,3 @@
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using EFT.Interactive;
 using Orbit.Helpers;
 using UnityEngine;
@@ -18,9 +17,14 @@ internal sealed partial class OldGasRailGate
         | LayersMaskController.LowPolyColliderLayerMask | LayersMaskController.PlayerStaticDoorMask
         | (1 << LayersMaskController.DoorLayer);
     private readonly NavMeshPath _testPath = new();
+#if SPT5
     // SPT 5.0: a managed array passed to a Physics NonAlloc call is copied, and the copy is what gets filled.
     private readonly Il2CppReferenceArray<Collider> _overlaps = new(12);
     private readonly Il2CppStructArray<RaycastHit> _hits = new(12);
+#else
+    private readonly Collider[] _overlaps = new Collider[12];
+    private readonly RaycastHit[] _hits = new RaycastHit[12];
+#endif
     internal readonly Door Door;
     private NavMeshLinkInstance _link;
     private Vector3 _west, _east;
@@ -28,8 +32,10 @@ internal sealed partial class OldGasRailGate
     private bool _leafInPassage;
     private float _nextSurvey, _deadline, _nextRequest, _retryAfter;
     private int _checkedFrame = -1;
+#if SPT5
     // Set when Approach returns Steer: the route re-laid down the middle of the gateway.
     internal Vector3[] SteerCorners;
+#endif
 
     internal OldGasRailGate(Door[] doors)
     {
@@ -45,8 +51,10 @@ internal sealed partial class OldGasRailGate
     {
         if (now < _nextSurvey || Door == null) return;
         _nextSurvey = now + 1f;
+#if SPT5
         SyncStaticLeaf();
         if (Open && !_probed) ProbeDoorway();
+#endif
         if (!Open && !Operable) { Remove(); ClearOpening(); return; }
         bool coolingDown = now < _retryAfter;
         if (coolingDown && !Open) return;
@@ -103,8 +111,10 @@ internal sealed partial class OldGasRailGate
         return found && (feet - seed).sqrMagnitude <= .65f * .65f;
     }
 
+#if SPT5
     // Set once ProbeDoorway (OldGasRailGate.Probe.cs) has run this raid.
     private bool _probed;
+#endif
 
     private bool Leaf(Collider collider) => collider != null && Door != null
         && (collider == Door.Collider || collider.transform.IsChildOf(Door.transform));
@@ -204,6 +214,7 @@ internal sealed partial class OldGasRailGate
 
     internal RailGateAction Approach(Vector3 feet, Vector3[] path, int corner, float now, ref float step)
     {
+#if SPT5
         if (!Crossing(feet, path, corner, out float distance, out int index)) return RailGateAction.Walk;
         SyncStaticLeaf(); // the gate can open between the once-a-second updates; a steer then hit the static leaf
         if (Open && distance <= 3f && TrySteer(feet, path, corner, index, now, out SteerCorners)) return RailGateAction.Steer;
@@ -215,6 +226,9 @@ internal sealed partial class OldGasRailGate
         // link here kept the bot that shot the padlock standing in the open gateway (raid after the fix above).
         if ((Door.DoorState == EDoorState.Locked && PadlockBridge.IsPadlocked(Door))
             || (Door.DoorState == EDoorState.Open && PadlockBridge.HasThroughLink(Door))) return RailGateAction.Walk;
+#else
+        if (!Crossing(feet, path, corner, out float distance, out _)) return RailGateAction.Walk;
+#endif
         if (!_available) return RailGateAction.Detour;
         if (!Open && !Operable) { Remove(); ClearOpening(); return RailGateAction.Detour; }
         if (Open)
@@ -249,6 +263,7 @@ internal sealed partial class OldGasRailGate
         return RailGateAction.Wait;
     }
 
+#if SPT5
     // SPT 5.0 [2026-12-08]: the gateway is 1 m wide and the open leaf sits on the hinge side. The navmesh
     // route hugs the hinge (corner 0.25 m off the middle), so the bot that shot the padlock jammed on the
     // leaf and frame for 10 s, was hopped back 2 m by the idle rescue, and only got through on its second
@@ -313,6 +328,7 @@ internal sealed partial class OldGasRailGate
         return length > .05f && Physics.CapsuleCast(a + Vector3.up * .5f, a + Vector3.up * 1.5f, .25f,
             delta / length, out hit, length, Mask, QueryTriggerInteraction.Ignore);
     }
+#endif
 
     internal void OpeningStarted() => _nextRequest = _deadline;
 

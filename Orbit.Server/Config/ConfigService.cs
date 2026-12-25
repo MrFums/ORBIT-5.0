@@ -1,5 +1,5 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json;
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 
@@ -112,6 +112,9 @@ public class ConfigService(ISptLogger<ConfigService> logger)
         if (upgradeSniper) Orbit.Settings.SniperDefaults.AddTo(parsed.Rush.Maps);
         parsed.Rush.SniperCatalogueVersion = 1;
         BehaviorValidation.Validate(parsed);
+#if SPT41
+        Orbit.Settings.RushDefaults.SeedCustomsBackport(parsed.Rush.Maps);
+#endif
         parsed.ConfigVersion = new OrbitServerConfig().ConfigVersion;
         return JsonSerializer.Serialize(parsed, _jsonOptions);
 

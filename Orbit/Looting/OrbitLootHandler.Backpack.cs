@@ -54,7 +54,7 @@ public partial class OrbitLootHandler
     {
         var done = new TaskCompletionSource<bool>();
         ic.ThrowItem(item, downDirection: true, callback: r => done.TrySetResult(r.Succeed));
-        if (!await done.Task || !HasLiveOwner || _player.InventoryController?.Pointer != ic.Pointer || item.Owner?.Pointer == ic.Pointer)
+        if (!await done.Task || !HasLiveOwner || !Orbit.Helpers.Same.Ref(_player.InventoryController, ic) || Orbit.Helpers.Same.Ref(item.Owner, ic))
             return false;
         Stats.InventoryValue -= worth;
         Stats.TotalGained = Stats.InventoryValue - Stats.SpawnValue;
@@ -75,7 +75,7 @@ public partial class OrbitLootHandler
         if (Log.DebugEnabled)
             Log.Debug($"Backpack({Nick}): no direct pickup for {incoming.LocalizedName()}, {DescribeFreeSpace(ic)}");
         if (incoming.CurrentAddress == null || incoming.PinLockState != EItemPinLockState.Free
-            || incoming.QuestItem || incoming.Owner?.Pointer == ic.Pointer) return direct;
+            || incoming.QuestItem || Orbit.Helpers.Same.Ref(incoming.Owner, ic)) return direct;
 
         var equipment = ic.Inventory.Equipment;
         var bagSlot = equipment.GetSlot(EquipmentSlot.Backpack);

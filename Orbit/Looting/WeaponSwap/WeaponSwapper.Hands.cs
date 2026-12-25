@@ -40,6 +40,7 @@ public static partial class WeaponSwapper
             && selector.IsWeaponReady && !selector.IsChanging && !player.InventoryController.IsChangingWeapon;
     }
 
+#if BOT_FIXES
     // Refresh loadout metadata, then draw only if the actual main weapon is not already ready.
     // SPT 5.0 [2026-12-09]: swapping slot 1 and slot 2 while one of the two guns is in hands breaks the bot on a Fika
     // host. Seen on awake and on just-woken bots alike (raids 13 and 15, server headless): Fika's
@@ -103,6 +104,7 @@ public static partial class WeaponSwapper
         Log.Info($"WeaponSwap({nick}): {what} draw not started, the body is asleep; redrawn on wake");
         return true;
     }
+#endif
 
     private static async Task FinalizeWeaponSwapAsync(BotOwner bot, string nick, CancellationToken ct)
     {
@@ -118,7 +120,9 @@ public static partial class WeaponSwapper
             // Acquiring a secondary must not start another draw of the weapon already in hands.
             if (MainWeaponReady(bot))
             { Log.Debug($"WeaponSwap.Finalize({nick}): main weapon already ready; redraw skipped"); return; }
+#if BOT_FIXES
             if (BodyAsleep(bot, nick, "main weapon return")) return;
+#endif
             bool callback = false, succeeded = false;
             bool accepted = selector.TryChangeToSlot(selector._mainWeapon, true, result => { callback = true; succeeded = result.Succeed; });
             for (int elapsed = 0; accepted && elapsed < 5000; elapsed += 100)

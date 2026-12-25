@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using Orbit.Entities;
 using Orbit.Helpers;
+using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
 
 namespace Orbit.Tasks.Actions;
@@ -13,7 +15,9 @@ internal sealed class AreaSweepPool : IDisposable
     internal const int MaxJobs = 32;
     internal const int MaxCandidates = 25;
     internal const int MaxSubmissionsPerFrame = 4;
+#if SPT5
     internal const float SweepDistance = 100f;
+#endif
     private readonly List<AreaSweepJob> _jobs = new();
     private int _frame = -1, _submitted;
     private bool _disposed, _needsFlush;
@@ -31,18 +35,42 @@ internal sealed class AreaSweepPool : IDisposable
         using var timing = TransitionPerformance.Measure(TransitionPhase.GuardSchedule);
         if (job == null)
         {
+#if SPT5
             job = new AreaSweepJob { Hits = new RaycastHit[MaxCandidates], Directions = new Vector3[MaxCandidates], Hit = new bool[MaxCandidates] };
+#else
+            job = new AreaSweepJob();
+            try
+            {
+                job.Commands = new NativeArray<RaycastCommand>(MaxCandidates, Allocator.Persistent);
+                job.Hits = new NativeArray<RaycastHit>(MaxCandidates, Allocator.Persistent);
+            }
+            catch
+            {
+                if (job.Commands.IsCreated) job.Commands.Dispose();
+                if (job.Hits.IsCreated) job.Hits.Dispose();
+                throw;
+            }
+#endif
             _jobs.Add(job);
         }
         job.Count = Math.Min(directions.Count, MaxCandidates);
+#if SPT41
+        var parameters = new QueryParameters { layerMask = mask };
+#endif
         // 4.1: one RaycastCommand per direction (QueryParameters { layerMask = mask }, 100 m), scheduled as a batch.
         for (var i = 0; i < job.Count; i++)
+#if SPT5
         {
             job.Directions[i] = directions[i];
             job.Hit[i] = Physics.Raycast(origin, directions[i], out var hit, SweepDistance, mask, QueryTriggerInteraction.UseGlobal);
             job.Hits[i] = job.Hit[i] ? hit : default;
         }
         job.Handle = default;
+#else
+            job.Commands[i] = new RaycastCommand(origin, directions[i], parameters, 100);
+        job.Handle = RaycastCommand.ScheduleBatch(job.Commands.GetSubArray(0, job.Count),
+            job.Hits.GetSubArray(0, job.Count), 1);
+#endif
         job.InUse = true;
         job.Retired = false;
         _submitted++;
@@ -65,6 +93,9 @@ internal sealed class AreaSweepPool : IDisposable
     internal void FlushScheduled()
     {
         if (_disposed || !_needsFlush) return;
+#if SPT41
+        JobHandle.ScheduleBatchedJobs();
+#endif
         _needsFlush = false;
     }
 
@@ -91,6 +122,10 @@ internal sealed class AreaSweepPool : IDisposable
         foreach (var job in _jobs)
         {
             if (job.InUse) job.Handle.Complete();
+#if SPT41
+            if (job.Commands.IsCreated) job.Commands.Dispose();
+            if (job.Hits.IsCreated) job.Hits.Dispose();
+#endif
             job.InUse = job.Retired = false;
         }
         _jobs.Clear();

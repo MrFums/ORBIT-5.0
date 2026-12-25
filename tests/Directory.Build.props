@@ -9,9 +9,38 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)HarnessPaths.cs" Link="HarnessPaths.cs" />
-    <!-- SPT 5.0 port: ORBIT helpers the ported sources use, and doubles for their IL2CPP/SPTushonka dependencies. -->
-    <Compile Include="$(MSBuildThisFileDirectory)PortDoubles/*.cs" Link="PortDoubles/%(Filename)%(Extension)" />
-    <Compile Include="$(MSBuildThisFileDirectory)../Orbit/Helpers/Same.cs" Link="PortHelpers/Same.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)../Orbit/Helpers/GameTable.cs" Link="PortHelpers/GameTable.cs" />
+    <!-- small helpers the shared code uses on both versions of SPT; run-tests.py writes the source they come from -->
+    <Compile Include="$(MSBuildThisFileDirectory)SharedHelpers/Usings.cs" Link="SharedHelpers/Usings.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Orbit/Helpers/Same.cs;$(MSBuildThisFileDirectory)../Orbit/Helpers/GameTable.cs;$(MSBuildThisFileDirectory)../Orbit/Helpers/Cast.cs;$(MSBuildThisFileDirectory)../Orbit/Helpers/NavAgent.cs" Link="SharedHelpers/%(Filename)%(Extension)" />
+    <Compile Include="$(MSBuildThisFileDirectory)SharedHelpers/OrbitHelperDoubles.cs;$(MSBuildThisFileDirectory)SharedHelpers/OrbitSingletonDouble.cs" Link="SharedHelpers/%(Filename)%(Extension)" Condition="'$(MSBuildProjectName)' != 'Fixture'" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Orbit/Helpers/JsonNames.cs;$(MSBuildThisFileDirectory)../Orbit/Helpers/OrbitJson.cs" Link="SharedHelpers/%(Filename)%(Extension)"
+             Condition="$([System.String]::new(';DebugArchiveHarness;DebugRelayHarness;LoggingSettingsHarness;QuestSelectionRegression;GhostSpectatorHarness;ZoneScopeHarness;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Orbit.Server/Web/Spt.cs" Link="SharedHelpers/Spt.cs"
+             Condition="$([System.String]::new(';CustomsBackportRegression;GhostEncounterHarness;ZoneScopeHarness;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)SharedHelpers/NavRaycastDouble.cs" Link="SharedHelpers/NavRaycastDouble.cs"
+             Condition="$([System.String]::new(';ExtractionHarness;NavigationHarness;SquadTravelHarness;WoodsInteractionRegression;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)SharedHelpers/MapVariantsDouble.cs" Link="SharedHelpers/MapVariantsDouble.cs"
+             Condition="$([System.String]::new(';ExtractionHarness;NavigationHarness;VerticalOperationHarness;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)SharedHelpers/PadlockDouble.cs" Link="SharedHelpers/PadlockDouble.cs"
+             Condition="$([System.String]::new(';ExtractionHarness;LootLifecycleHarness;VerticalOperationHarness;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)SharedHelpers/RolesDouble.cs" Link="SharedHelpers/RolesDouble.cs"
+             Condition="$([System.String]::new(';GhostEncounterHarness;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)SharedHelpers/DoorFieldDouble.cs" Link="SharedHelpers/DoorFieldDouble.cs"
+             Condition="$([System.String]::new(';FikaDoorHarness;PreparedExtractionHarness;VerticalOperationHarness;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)SharedHelpers/NavCornersDouble.cs" Link="SharedHelpers/NavCornersDouble.cs"
+             Condition="$([System.String]::new(';GroundPlacementHarness;VerticalOperationHarness;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)SharedHelpers/ScavSideDouble.cs" Link="SharedHelpers/ScavSideDouble.cs"
+             Condition="$([System.String]::new(';LootLifecycleHarness;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Orbit/Systems/DormancySystem.Unpause.cs" Link="SharedHelpers/DormancySystem.Unpause.cs"
+             Condition="$([System.String]::new(';GhostEncounterHarness;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)SharedHelpers/HttpName.cs" Link="SharedHelpers/HttpName.cs"
+             Condition="$([System.String]::new(';DebugRelayHarness;QuestSelectionRegression;ZoneScopeHarness;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)SharedHelpers/NavHitRaycastDouble.cs" Link="SharedHelpers/NavHitRaycastDouble.cs"
+             Condition="$([System.String]::new(';PatrolMedicineHarness;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)SharedHelpers/QuestName.cs" Link="SharedHelpers/QuestName.cs"
+             Condition="$([System.String]::new(';QuestSelectionRegression;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Orbit/Helpers/Zip.cs" Link="SharedHelpers/Zip.cs"
+             Condition="$([System.String]::new(';DebugRelayHarness;').Contains(';$(MSBuildProjectName);'))" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Orbit.Server/Config/LegacyMaps.cs" Link="SharedHelpers/LegacyMaps.cs" Condition="'$(MSBuildProjectName)' == 'ZoneScopeHarness'" />
   </ItemGroup>
 </Project>

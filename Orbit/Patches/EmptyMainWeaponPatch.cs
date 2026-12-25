@@ -1,3 +1,4 @@
+#if BOT_FIXES
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -6,7 +7,6 @@ using EFT.InventoryLogic;
 using Orbit.Core;
 using Orbit.Helpers;
 using Orbit.Looting.WeaponSwap;
-using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace Orbit.Patches;
@@ -99,3 +99,4 @@ public class EmptyMainWeaponPatch : ModulePatch
         return false;
     }
 }
+#endif

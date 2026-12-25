@@ -124,7 +124,6 @@ namespace Orbit.Entities
     public class Agent
     {
         public int Id; public bool IsActive = true, IsDormant, SoloExtractRequested, SoloExtractIsEmergency;
-        public float PostCombatHoldUntil;
         public Movement Movement = new(); public Look Look = new(); public Squad Squad;
         public Vector3 Position = new(0, 0, 20); public Bot Bot = new(); public Player Player = new();
         public Assignment TaskAssignment = new();

@@ -15,9 +15,13 @@ internal static class NativeGhostFollowers
 
         follower.PatrolDataFollower.Dispose();
         follower.BossToFollow = null;
+#if SPT5
         // Dispose does not reset IsInited. A fresh controller must not keep the old follower action alive.
         // SPT 5.0 port: 1.3.5's ctor takes only the owner; set the index and main-way flag as 4.1's ctor did.
         follower.PatrolDataFollower = new PatrolDataFollower(bot) { _index = follower.Index, _IsMainWay_k__BackingField = true };
+#else
+        follower.PatrolDataFollower = new PatrolDataFollower(bot, follower.Index);
+#endif
         if (bot.Boss is { IamBoss: true })
             bot.Boss.SetPatrolMode();
         else

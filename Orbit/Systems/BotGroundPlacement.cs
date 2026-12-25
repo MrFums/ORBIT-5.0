@@ -1,4 +1,3 @@
-﻿using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using EFT;
 using UnityEngine;
 using UnityEngine.AI;
@@ -9,8 +8,12 @@ namespace Orbit.Systems;
 // does not describe the physical floor or the clearance needed by a capsule on a slope.
 internal static class BotGroundPlacement
 {
+#if SPT5
     // SPT 5.0: a managed array passed to a Physics NonAlloc call is copied, and the copy is what gets filled.
     private static readonly Il2CppReferenceArray<Collider> Overlaps = new(32);
+#else
+    private static readonly Collider[] Overlaps = new Collider[32];
+#endif
     private const float FloorRange = 0.65f;
 
     private struct Body
@@ -134,7 +137,9 @@ internal static class BotGroundPlacement
     private const float LedgeSafeDrop = 1f;
     private const float LedgeMaxDrop = 1.2f;
     private const float LedgeKneeHeight = 0.35f;
+#if BOT_FIXES
     private const float LedgeBridgeRadius = 0.2f;
+#endif
 
     /// <summary>
     /// Support gate for one path-following step: is there walkable floor under the whole span walked
@@ -156,7 +161,11 @@ internal static class BotGroundPlacement
         point = default;
         reason = null;
         var context = player?.MovementContext;
+#if SPT5
         var mask = context != null ? context.GroundMask | StandableExtraMask(player) : 0;
+#else
+        var mask = context != null ? context.GroundMask : 0;
+#endif
         heading.y = 0f;
         var length = heading.magnitude;
         if (mask == 0 || !Finite(heading) || length < 0.01f || !Finite(player.Position)) return false;
@@ -173,6 +182,7 @@ internal static class BotGroundPlacement
 
     private const int LedgeSpanSamples = 3;
 
+#if SPT5
     // SPT 5.0 [2026-12-17, Ground Zero stair top (124, 33, 262)]: BSG filled the top of a stair with a LevelBorder box
     // (blocker_01) whose top is the floor. Bodies collide with that layer and walk on it (a GoToPoint walk test went
     // up and down in 3-5 s), but GroundMask leaves it out, so the ledge gate saw "no floor" there and boxed bots in.
@@ -184,7 +194,9 @@ internal static class BotGroundPlacement
         if (_levelBorderLayer < 0 || player == null) return 0;
         return Physics.GetIgnoreLayerCollision(player.gameObject.layer, _levelBorderLayer) ? 0 : 1 << _levelBorderLayer;
     }
+#endif
 
+#if BOT_FIXES
     private static bool NavMeshLiesOn(Vector3 probe, Vector3 floor)
     {
         if (!NavMesh.SamplePosition(probe, out var nav, LedgeSafeDrop + 0.2f, NavMesh.AllAreas)) return false;
@@ -194,6 +206,7 @@ internal static class BotGroundPlacement
     }
 
     internal static string LastLedgeDetail;
+#endif
 
     private static bool IsLedgeAt(Player player, int mask, Vector3 feet, Vector3 point, out string reason)
     {
@@ -208,6 +221,7 @@ internal static class BotGroundPlacement
             if (OrbitMovementRecovery.TrySample(floor.point, out _)
                 && (drop <= LedgeSafeDrop && floor.normal.y >= 0.7f || TryResolve(player, floor.point, out _, out _)))
                 return false;
+#if BOT_FIXES
             // SPT 5.0 [2026-12-17, overnight raids]: rough rock slopes. Their collider normals pass 45 deg on ground the
             // navmesh walks (its slope limit is 48 deg), so a short drop there read as unsafe: after the 3.6.0 merge
             // removed our 2026-12-07 sphere seam test (which had hidden this), Woods went from 0 to 28 refusals a raid,
@@ -215,13 +229,20 @@ internal static class BotGroundPlacement
             // when the navmesh itself lies on the floor the ray found, right under the probe. At a sill or planter edge
             // the nearest navmesh is the top behind the drop, not the floor below, so those stay ledges.
             if (drop <= LedgeSafeDrop && NavMeshLiesOn(point, floor.point)) return false;
+#endif
             reason = "unsafe-drop";
+#if BOT_FIXES
             // SPT 5.0 [2026-12-17]: diagnostics for the LEDGE GATE warning (what the floor ray hit, where the mesh is)
             var navY = NavMesh.SamplePosition(point, out var navHit, 2f, NavMesh.AllAreas) ? navHit.position.y.ToString("F2") : "none";
             LastLedgeDetail = $"drop={drop:F2} floor={floor.collider?.name} y={floor.point.y:F2} ny={floor.normal.y:F2} navY={navY}";
+#endif
         }
         else if (Physics.CheckSphere(origin, 0.1f, mask, QueryTriggerInteraction.Ignore)) return false;
+#if BOT_FIXES
         else { reason = "no-floor"; LastLedgeDetail = "no floor hit"; }
+#else
+        else reason = "no-floor";
+#endif
         // A knee-high obstacle between the feet and the probe means the body collides before it steps
         // (a probe inside a mesh wall or pillar has no floor under it, and CheckSphere cannot see it).
         var knee = Vector3.up * LedgeKneeHeight;

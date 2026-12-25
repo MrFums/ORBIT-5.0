@@ -7,11 +7,7 @@ using System.Threading.Tasks;
 using BepInEx.Bootstrap;
 using Comfort.Common;
 using EFT;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Text.Json.Nodes;
 using Orbit.Debugging;
-using SPTushonka.Common.Http;
 
 namespace Orbit.Helpers;
 
@@ -54,7 +50,7 @@ internal static class DebugExport
         {
             var world = Singleton<GameWorld>.Instance;
             if (world == null) return;
-            BeginRaid(world.LocationId);
+            BeginRaid(MapVariants.ZoneKey(world.LocationId, MapVariants.Detect(world.LocationId)));
             // Fika's shared server GUID is available after its connection handshake.
             AttachFika();
         }
@@ -224,7 +220,7 @@ internal static class DebugExport
         var client = RequestHandler.HttpClient;
         using var request = client.CreateNewHttpRequest(HttpMethod.Post, DebugRelayProtocol.Route);
         var body = System.Text.Encoding.UTF8.GetBytes(OrbitJson.Serialize(new { Payload = payload }));
-        request.Content = new ByteArrayContent(SPTushonka.Common.Http.Zlib.Compress(body));
+        request.Content = new ByteArrayContent(Zip.Compress(body));
         using var response = await client.HttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
@@ -237,7 +233,7 @@ internal static class DebugExport
             buffer.Write(chunk, 0, read);
         }
         var data = buffer.ToArray();
-        if (SPTushonka.Common.Http.Zlib.IsCompressed(data)) data = SPTushonka.Common.Http.Zlib.Decompress(data);
+        if (Zip.IsCompressed(data)) data = Zip.Decompress(data);
         return OrbitJson.Deserialize<DebugRelayReply>(System.Text.Encoding.UTF8.GetString(data));
     }
 
@@ -252,7 +248,11 @@ internal static class DebugExport
             var server = type?.GetField("RAID_REVIEW_HTTP_Server", BindingFlags.Public | BindingFlags.Static)?.GetValue(null) as string;
             var world = Comfort.Common.Singleton<EFT.GameWorld>.Instance;
             return new RaidReviewDebug.Context { Server = server,
+#if SPT5
                 ProfileId = (world?.CurrentProfileId is { HasValue: true } current ? current.Value.ToString() : null) ?? world?.MainPlayer?.ProfileId };
+#else
+                ProfileId = world?.CurrentProfileId?.ToString() ?? world?.MainPlayer?.ProfileId };
+#endif
         }
         catch (Exception) { return new RaidReviewDebug.Context(); }
     }

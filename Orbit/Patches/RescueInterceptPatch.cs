@@ -4,7 +4,6 @@ using EFT;
 using Orbit.Core;
 using Orbit.Entities;
 using Orbit.Navigation;
-using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace Orbit.Patches;

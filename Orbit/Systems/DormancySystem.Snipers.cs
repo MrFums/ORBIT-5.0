@@ -54,11 +54,16 @@ public partial class DormancySystem
             ? observer.ProfileId + "|" + target.ProfileId : target.ProfileId + "|" + observer.ProfileId;
         // Share the existing raid cache: never reroll a chanced hostility every frame.
         if (_hostilityCache.TryGetValue(key, out var hostile)) return hostile;
+#if SPT5
         // SPT 5.0: read the game's own verdict (BotGroupHostility); not judged yet means not hostile for now.
         var aJudged = Il2Cpp.GroupHostile(a, pb);
         var bJudged = Il2Cpp.GroupHostile(b, pa);
         hostile = aJudged == true || bJudged == true;
         if (aJudged != null || bJudged != null) _hostilityCache[key] = hostile;
+#else
+        hostile = a.IsPlayerEnemy(pb) || b.IsPlayerEnemy(pa);
+        _hostilityCache[key] = hostile;
+#endif
         return hostile;
     }
 
@@ -194,7 +199,11 @@ public partial class DormancySystem
         var bot = agent.Bot;
         if (!bot.EnemiesController.EnemyInfos.TryGetValue(person, out var enemy))
         {
+#if SPT5
             bot.BotsGroup.ReportAboutEnemy(person, EEnemyPartVisibleType.Sence, bot); // 4.1: AddEnemy(person, checkAddTODO)
+#else
+            bot.BotsGroup.AddEnemy(person, EBotEnemyCause.checkAddTODO);
+#endif
             if (!bot.EnemiesController.EnemyInfos.TryGetValue(person, out enemy))
             {
                 Log.Warning($"GHOST SNIPER AWAKE: {agent} state=handoff-failed target={target.ProfileId} reason=native-enemy-unavailable");

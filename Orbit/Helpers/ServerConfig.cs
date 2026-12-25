@@ -1,10 +1,9 @@
+#if SPT41
+using Newtonsoft.Json.Linq;
+#endif
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Text.Json.Nodes;
 using Orbit.Config;
-using SPTushonka.Common.Http;
 using UnityEngine;
 
 namespace Orbit.Helpers;
@@ -321,21 +320,31 @@ public static class ServerConfig
         };
     }
 
+#if SPT5
     // SPT 5.0 port: snake_case names for members without an explicit name, dictionary keys kept (was Newtonsoft).
     private static readonly JsonSerializerOptions BehaviorJson = OrbitJson.With(JsonNamingPolicy.SnakeCaseLower);
+#else
+    private static readonly JsonSerializerSettings BehaviorJson = new JsonSerializerSettings
+    {
+        ContractResolver = new Newtonsoft.Json.Serialization.DefaultContractResolver
+        {
+            NamingStrategy = new Newtonsoft.Json.Serialization.SnakeCaseNamingStrategy { ProcessDictionaryKeys = false }
+        }
+    };
+#endif
     private static Root _baseConfig = new Root();
     public static Orbit.Settings.MovementSettings Movement { get; private set; } = new Orbit.Settings.MovementSettings();
     public static Orbit.Settings.AmbushSettings Ambush { get; private set; } = new Orbit.Settings.AmbushSettings();
     public static Orbit.Settings.MultiStepSettings MultiStep { get; private set; } = new Orbit.Settings.MultiStepSettings();
     public static Orbit.Settings.RushSettings Rush { get; private set; } = new();
 
-    public static void ApplyMap(string mapId)
+    public static void ApplyMap(string mapId, string variantKey)
     {
         // Work on detached sections so a second raid or failed fetch cannot inherit the previous map.
         GhostMode = OrbitJson.Deserialize<GhostModeSection>(OrbitJson.Serialize(_baseConfig.GhostMode));
         PoiGuard = OrbitJson.Deserialize<PoiGuardSection>(OrbitJson.Serialize(_baseConfig.PoiGuard));
         MainObjectives = OrbitJson.Deserialize<MainObjectivesSection>(OrbitJson.Serialize(_baseConfig.MainObjectives));
-        var effective = Orbit.Settings.MapBehaviorOverride.Resolve(_baseConfig.MapOverrides, mapId,
+        var effective = Orbit.Settings.MapBehaviorOverride.Resolve(_baseConfig.MapOverrides, mapId, variantKey,
             new Orbit.Settings.MapBehaviorOverride());
         GhostMode.SleepDistance = effective.SleepDistance ?? GhostMode.SleepDistance;
         GhostMode.WakeDistance = effective.WakeDistance ?? GhostMode.WakeDistance;
@@ -438,11 +447,20 @@ public static class ServerConfig
         {
             var json = RequestHandler.GetJson("/orbit/zones");
             if (string.IsNullOrEmpty(json)) return;
+#if SPT5
             var root = JsonNode.Parse(json, documentOptions: OrbitJson.Document)?.AsObject();
             if (root == null) return;
+#else
+            var root = JObject.Parse(json);
+#endif
             var dict = new Dictionary<string, string>();
+#if SPT5
             foreach (var prop in root)
                 dict[prop.Key] = OrbitJson.Text(prop.Value);
+#else
+            foreach (var prop in root.Properties())
+                dict[prop.Name] = prop.Value.ToString();
+#endif
             if (dict.Count == 0) return;
             _zoneOverrides = dict;
             if (!_zonesLogged)

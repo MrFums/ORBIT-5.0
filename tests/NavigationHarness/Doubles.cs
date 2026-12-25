@@ -226,15 +226,14 @@ namespace Orbit.Entities
         public Personality Personality = new();
     }
     public partial class Personality { public float SprintPropensity=0.5f; }
-    public class CampPort { public Agent Looter; public bool Enabled; public CampSitePort Site = new(); public bool Owns(Agent agent) => Enabled;  public CampApproachPort Approach; }
-    public class CampApproachPort { public bool Owned; public bool Owns(Agent agent) => Owned; }
+    public class CampPort { public Agent Looter; public bool Enabled; public CampSitePort Site = new(); public bool Owns(Agent agent) => Enabled; }
     public class CampSitePort { public Vector3 Position; public Orbit.Settings.CampSiteKind Kind; }
     public enum MovementStatus { Moving,Stopped,Failed }
     public enum MovementUrgency { Low }
     public partial class Movement { public Vector3 Target; public int PathRevision,Retry;public float DoorInteractHoldUntil,NextGhostDoorCheck,Speed=1;public bool Prone;public MovementUrgency Urgency;public MovementStatus Status; public bool HasPath,Sprint; public float Pose=1; public Vector3[] Path; }
     public enum GuardStatus { None,Moving,Sweep,Watch }
     public class Guard { public CoverPoint? CoverPoint; public GuardStatus Status; public int ExtractWatchProbe, ExtractWatchMisses; public AreaSweepJob AreaSweepJob; public List<Vector3> WatchDirections = new(); public float WatchTimeout; }
-    public class AreaSweepJob { public int Count; public bool IsCompleted = true; public Unity.Jobs.JobHandle Handle; public Unity.Collections.NativeArray<RaycastCommand> Commands; public Unity.Collections.NativeArray<RaycastHit> Hits; public bool[] Hit = new bool[32]; public Vector3[] Directions = new Vector3[32]; }
+    public class AreaSweepJob { public int Count; public bool IsCompleted = true; public Unity.Jobs.JobHandle Handle; public Unity.Collections.NativeArray<RaycastCommand> Commands; public Unity.Collections.NativeArray<RaycastHit> Hits; }
     public enum LookType { Position, Direction }
     public class Look { public Vector3? Target; public LookType Type; }
     public class CareState { public readonly SurgeryState Surgery = new(); }
@@ -247,7 +246,6 @@ namespace Orbit.Entities
 #endif
         public Agent() : base(1,new float[4]) { }
         public bool IsActive=true,IsDormant,SoloExtractRequested;
-        public float PostCombatHoldUntil;
         public string SoloExtractReason;public Waypoint SoloExtractTarget;
         public Objective Objective = new(); public Movement Movement = new(); public Squad Squad = new();
         public Guard Guard = new(); public Look Look = new(); public Player Player = new(); public Bot Bot = new();

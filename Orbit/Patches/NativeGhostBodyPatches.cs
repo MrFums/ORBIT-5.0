@@ -40,6 +40,7 @@ internal static class NativeGhostBodyPatches
             Bind(harmony, typeof(BotSurgicalKit), "ApplyToCurrentPart");
             Bind(harmony, typeof(BotStimulators), "StartApplyToTarget", "TryApply");
             Bind(harmony, typeof(PatrollingData), "ComeToPoint");
+#if SPT5
             // SPT 5.0: 1.3.5 has no UpdateLootState (native looting became the async StartLooting). NativeGhostLoot is
             // not Ready on this build, so a bot that loots natively stays awake and never reaches StartLooting asleep.
             Bind(harmony, typeof(PatrolLootPointsData), "ComeToLootPoint");
@@ -53,6 +54,11 @@ internal static class NativeGhostBodyPatches
                 NativeGhostLoot.TracksStart = true;
             }
             else Log.Warning("NATIVE GHOST: PatrolLootPointsData StartLooting runs not tracked; loot state read from the decision");
+#else
+            Bind(harmony, typeof(PatrolLootPointsData), "ComeToLootPoint", "UpdateLootState");
+            harmony.Patch(AccessTools.Method(typeof(PatrolLootPointsData), "UpdateLootState", Type.EmptyTypes),
+                postfix: new HarmonyMethod(typeof(NativeGhostBodyPatches), nameof(LootUpdatePostfix)));
+#endif
             Bind(harmony, typeof(BotDeadBodyWork), "ManualUpdate");
             harmony.Patch(AccessTools.Method(typeof(BotDeadBodyWork), "ManualUpdate", Type.EmptyTypes),
                 postfix: new HarmonyMethod(typeof(NativeGhostBodyPatches), nameof(CorpseUpdatePostfix)));
@@ -60,6 +66,7 @@ internal static class NativeGhostBodyPatches
             // SPT 5.0: a transpiler on a game method only sees the interop stub. Scope the patrol update with a
             // prefix/finalizer and guard the reserve-way update it makes (every override) with a prefix instead.
             harmony.Patch(AccessTools.Method(typeof(PatrollingAlternative), "UpdateNodeByBrain"),
+#if SPT5
                 prefix: new HarmonyMethod(typeof(NativeGhostBodyPatches), nameof(PatrolScopePrefix)) { priority = Priority.Last },
                 finalizer: new HarmonyMethod(typeof(NativeGhostBodyPatches), nameof(PatrolScopeFinalizer)));
             var reserveUpdates = typeof(AReserveWayAction).Assembly.GetTypes().Where(typeof(AReserveWayAction).IsAssignableFrom)
@@ -79,6 +86,9 @@ internal static class NativeGhostBodyPatches
                 }
                 harmony.Patch(method, prefix: new HarmonyMethod(typeof(NativeGhostBodyPatches), nameof(ReserveUpdatePrefix)));
             }
+#else
+                transpiler: new HarmonyMethod(typeof(NativeGhostBodyPatches), nameof(GuardPatrolUpdate)));
+#endif
             Bind(harmony, typeof(PatrolTakeItemsNode), "UpdateNodeByBrain");
             Bind(harmony, typeof(PatrolDropItemsNode), "UpdateNodeByBrain");
             NativeGhostCorpse.Prepare();
@@ -149,21 +159,41 @@ internal static class NativeGhostBodyPatches
             __originalMethod.DeclaringType.Name + "." + __originalMethod.Name);
     }
 
+#if SPT5
     [ThreadStatic] private static BotOwner _patrolUpdate;
 
     // Runs after VoidPrefix: only an update that is going ahead is scoped.
     private static void PatrolScopePrefix(PatrollingAlternative __instance, bool __runOriginal, out BotOwner __state)
+#else
+    private static IEnumerable<CodeInstruction> GuardPatrolUpdate(IEnumerable<CodeInstruction> instructions)
+#endif
     {
+#if SPT5
         __state = _patrolUpdate;
         if (__runOriginal && NativeGhostSystem.HasSleepers) _patrolUpdate = __instance._owner;
     }
 
     private static Exception PatrolScopeFinalizer(Exception __exception, BotOwner __state)
+#else
+        var update = AccessTools.Method(typeof(AReserveWayAction), "ManualUpdate", new[] { typeof(BotOwner) });
+        var guarded = AccessTools.Method(typeof(NativeGhostPatrol), nameof(NativeGhostPatrol.ManualUpdate));
+        var result = instructions.ToList();
+        var replaced = 0;
+        foreach (var instruction in result)
+#endif
     {
+#if SPT5
         _patrolUpdate = __state;
         return __exception;
+#else
+            if (!instruction.Calls(update)) continue;
+            instruction.opcode = OpCodes.Call;
+            instruction.operand = guarded;
+            replaced++;
+#endif
     }
 
+#if SPT5
     // The one reserve-way update the patrol node makes (4.1 replaced that call). Consumed once, so an override
     // calling its base is guarded only once.
     // SPT 5.0: by position (__0): overrides name the parameter owner or bot.
@@ -176,14 +206,20 @@ internal static class NativeGhostBodyPatches
         if (guarded == null) return true;
         __result = guarded.Value;
         return false;
+#else
+        if (replaced != 1) throw new InvalidOperationException("Native patrol update shape changed");
+        return result;
+#endif
     }
 
     private static bool DoorInteractPrefix(BotDoorOpener __instance, Door __0, EInteractionType __1)
         => !NativeGhostSystem.HasSleepers
             || !NativeGhostSystem.HandleDoorOperation(__instance, __0, __1 != EInteractionType.Open, out _);
 
+#if SPT5
     private static void LootStepPostfix(PatrolLootPointsData._StartLooting_d__47 __instance)
         => NativeGhostLoot.Stepped(__instance.__4__this, __instance.__1__state);
+#endif
 
     private static void LootUpdatePostfix(PatrolLootPointsData __instance, MethodBase __originalMethod)
     {

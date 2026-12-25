@@ -3,7 +3,6 @@ using EFT;
 using Comfort.Common;
 using Orbit.Core;
 using Orbit.Systems;
-using SPTushonka.Reflection.Patching;
 
 namespace Orbit.Patches;
 

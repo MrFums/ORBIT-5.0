@@ -3,7 +3,6 @@ using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
 using Orbit.Core;
-using SPTushonka.Reflection.Patching;
 
 namespace Orbit.Patches;
 

@@ -223,6 +223,7 @@ public static partial class WeaponSwapper
         var agent = OrbitSingleton<BotRoster>.Instance?.GetAgent(bot);
         var candidate = agent?.GhostPendingPromotion;
         if (candidate == null || agent.IsDormant) return;
+#if BOT_FIXES
         var nick = bot.Profile?.Nickname ?? "(no-nick)";
         // Not while the wake is still settling: the note stays for a later awake session. Server headless Customs raid
         // (2026-12-08): a loot restarted 0.5 s after a wake promoted at once, before the wake redraw had run; the
@@ -233,8 +234,12 @@ public static partial class WeaponSwapper
             Log.Debug($"WeaponSwap({nick}): promotion of {candidate.LocalizedName()} deferred, {wait}");
             return;
         }
+#endif
         agent.GhostPendingPromotion = null;
         agent.GhostBestWeapon = null;
+#if !BOT_FIXES
+        var nick = bot.Profile?.Nickname ?? "(no-nick)";
+#endif
         try
         {
             var equipment = bot.GetPlayer?.Inventory?.Equipment;
@@ -246,9 +251,13 @@ public static partial class WeaponSwapper
                 return;
             }
             Log.Info($"WeaponSwap({nick}): promoting {candidate.LocalizedName()} to primary1 (parked there while asleep), demoting {current1.LocalizedName()}");
+#if BOT_FIXES
             LogPromotionState(bot, candidate, nick, "parked-while-asleep");
             // Finalize either way: a refused swap may have left the pistol drawn (ClearHandsForSwapAsync).
             await SwapInPlaceAsync(bot, candidate, current1, nick, ct);
+#else
+            if (await SwapInPlaceAsync(bot, candidate, current1, nick, ct))
+#endif
             await FinalizeWeaponSwapAsync(bot, nick, ct);
         }
         catch (System.OperationCanceledException) { throw; }
@@ -256,6 +265,7 @@ public static partial class WeaponSwapper
         {
             Log.Warning($"WeaponSwap({nick}): pending promotion threw: {e.Message}");
         }
+#if BOT_FIXES
     }
 
     private static readonly bool WakeRedrawWired = (AskWakeRedraw = b =>
@@ -298,6 +308,7 @@ public static partial class WeaponSwapper
             : InventoryEvents.Any(player.InventoryController) ? "inventory operation running"
             : null;
         return wait == null;
+#endif
     }
 
     private static readonly EquipmentSlot[] WeaponSlotsPrimaryFirst =
@@ -464,7 +475,9 @@ public static partial class WeaponSwapper
                     RegisterPendingPromotion(bot, candidate, nick);
                     return Outcome.Swapped;
                 }
+#if BOT_FIXES
                 LogPromotionState(bot, candidate, nick, "awake");
+#endif
                 if (!await SwapInPlaceAsync(bot, candidate, current1, nick, ct))
                 {
                     Log.Info($"WeaponSwap({nick}): atomic swap fallback — candidate stays as secondary, primary1 unchanged");
@@ -575,8 +588,10 @@ public static partial class WeaponSwapper
             handler?.ReportInventoryFailure(ct, true);
             try { bot.GetPlayer.FastForwardCurrentOperations(); }
             catch (System.Exception ffEx) { Log.Warning($"WeaponSwap.{label}({nick}): FastForward THREW {ffEx.Message}"); }
+#if BOT_FIXES
             try { Log.Info($"WeaponSwap.{label}({nick}): after fast-forward hands={bot.GetPlayer.HandsController?.GetType().Name ?? "none"} item={bot.GetPlayer.HandsController?.Item?.LocalizedName() ?? "none"}"); }
             catch { }
+#endif
             return false;
         }
         catch (LootInventoryBusyException) { throw; }
@@ -639,6 +654,7 @@ public static partial class WeaponSwapper
             Log.Warning($"WeaponSwap.Swap({nick}, {itemA.LocalizedName()} ↔ {itemB.LocalizedName()}): missing CurrentAddress on one of the items — aborting");
             return false;
         }
+#if BOT_FIXES
         // SPT 5.0 [2026-12-09]: the slot 1 / slot 2 exchange was skipped for a while, because drawing the moved gun
         // afterwards hung for good (RemoveFromHandsEventArgs stuck at Begin). Every such hang (forced swap probe, raids
         // 19-27 and 38) was on a bot whose body ORBIT had put to sleep: an inactive body's animator never finishes the
@@ -648,6 +664,7 @@ public static partial class WeaponSwapper
         addrA = itemA.CurrentAddress;
         addrB = itemB.CurrentAddress;
         if (addrA == null || addrB == null) return false;
+#endif
         var descA = DescribeAddress(addrA, bot);
         var descB = DescribeAddress(addrB, bot);
         var op = ItemManipulator.Swap(itemA, addrB, itemB, addrA, ic, true);
@@ -724,7 +741,11 @@ public static partial class WeaponSwapper
                     continue;
                 }
                 if (old != null && Orbit.Helpers.Same.Ref(old.weapon, held)) continue;
+#if SPT5
                 var fresh = new BotWeaponInfo(bot, held, slot, NativeChangeAction(manager));
+#else
+                var fresh = new BotWeaponInfo(bot, held, slot, manager.ChangeToMode);
+#endif
                 info[slot] = fresh;
                 if (old != null && Orbit.Helpers.Same.Ref(manager._currentWeaponInfo, old)) manager._currentWeaponInfo = fresh;
                 Log.Debug($"WeaponSwap.Swap({nick}): rebuilt the weapon info of {slot} for {held.LocalizedName()}");
@@ -795,7 +816,11 @@ public static partial class WeaponSwapper
             var sb = new System.Text.StringBuilder();
             sb.Append(operation?.GetType().Name ?? "?");
             IItemOwner sourceOwner = null;
+#if SPT5
             if ((operation as Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)?.TryCast<MoveResult>() is { } move && move.Item != null)
+#else
+            if (operation is MoveResult move && move._item != null)
+#endif
             {
                 var to = move.To;
                 sb.Append($" {move.Item.LocalizedName()} {DescribeAddress(move.Item.CurrentAddress, bot)} -> {DescribeAddress(to, bot)} in {to?.Container?.ParentItem?.LocalizedName() ?? "?"} [{to}]");
@@ -1048,6 +1073,7 @@ public static partial class WeaponSwapper
         return list;
     }
 
+#if SPT5
     // SPT 5.0: BotWeaponInfo wants an IL2CPP Func. Giving the game a C# callback it calls for a return value
     // crashes, so reuse the one the game bound natively to ChangeToMode.
     private static Il2CppSystem.Func<Weapon.EFireMode, bool> NativeChangeAction(BotWeaponManager manager)
@@ -1059,5 +1085,8 @@ public static partial class WeaponSwapper
             foreach (var entry in infos)
                 if (entry.Value?._changeAction is { } action) return action;
         throw new System.InvalidOperationException("No native fire-mode delegate to reuse; weapon info not rebuilt.");
+#endif
     }
+#if SPT5
 }
+#endif

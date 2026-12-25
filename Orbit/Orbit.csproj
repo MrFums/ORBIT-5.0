@@ -1,28 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- SPT 5.0 port: the game is IL2CPP, so ORBIT is a BepInEx 6 IL2CPP plugin on .NET 10, built against
-       BepInEx's interop assemblies. The Fika transport (Orbit.Fika) is embedded when Fika.Core is installed
-       in the SPT folder (see BuildEmbeddedFika). The SPT 5.0 folder comes
-       from spt-path.txt at the repository root (gitignored) or -p:SPTPath=... -->
+  <!-- SPT 5.0: the game is IL2CPP, so a BepInEx 6 plugin on .NET 10, built against BepInEx's interop assemblies.
+       SPT 4.1: Mono, BepInEx 5. Version, SPT folder and output come from Directory.Build.props. -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework Condition="'$(SptIs5)' == 'true'">net10.0</TargetFramework>
+    <TargetFramework Condition="'$(SptIs41)' == 'true'">netstandard2.1</TargetFramework>
     <AssemblyName>ORBIT</AssemblyName>
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>disable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <DebugType>none</DebugType>
-    <Deterministic>true</Deterministic>
-    <PathMap>$(MSBuildProjectDirectory)=/_/</PathMap>
-    <SPTPath Condition="'$(SPTPath)' == '' And Exists('$(MSBuildThisFileDirectory)..\spt-path.txt')">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\spt-path.txt').Trim())</SPTPath>
     <BepInEx>$(SPTPath)\BepInEx</BepInEx>
+    <Managed>$(SPTPath)\EscapeFromTarkov_Data\Managed</Managed>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Shared\*.cs" Link="Zones\%(Filename)%(Extension)" />
   </ItemGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(SptIs5)' == 'true'">
     <Reference Include="$(BepInEx)\core\BepInEx.Core.dll" Private="false" />
     <Reference Include="$(BepInEx)\core\BepInEx.Unity.IL2CPP.dll" Private="false" />
     <Reference Include="$(BepInEx)\core\BepInEx.Unity.Common.dll" Private="false" />
@@ -36,22 +31,47 @@
     <!-- The game's Newtonsoft is an IL2CPP copy that can't be used like before: use System.Text.Json. -->
     <Reference Include="$(BepInEx)\interop\*.dll" Exclude="$(BepInEx)\interop\Newtonsoft.Json.dll" Private="false" />
   </ItemGroup>
-  <Target Name="NeedsSptPath" BeforeTargets="ResolveAssemblyReferences" Condition=" '$(SPTPath)' == '' ">
-    <Error Text="Put your SPT 5.0 folder in spt-path.txt (repository root), or build with -p:SPTPath=&quot;C:\path\to\SPT&quot;" />
-  </Target>
+  <ItemGroup Condition="'$(SptIs41)' == 'true'">
+    <Reference Include="$(BepInEx)\core\BepInEx.dll" Private="false" />
+    <Reference Include="$(BepInEx)\core\0Harmony.dll" Private="false" />
+    <Reference Include="$(BepInEx)\plugins\spt\spt-common.dll" Private="false" />
+    <Reference Include="$(BepInEx)\plugins\spt\spt-core.dll" Private="false" />
+    <Reference Include="$(BepInEx)\plugins\spt\spt-reflection.dll" Private="false" />
+    <Reference Include="$(BepInEx)\plugins\DrakiaXYZ-BigBrain.dll" Private="false" />
+    <Reference Include="$(Managed)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(Managed)\Comfort.dll" Private="false" />
+    <Reference Include="$(Managed)\ItemComponent.Types.dll" Private="false" />
+    <Reference Include="$(Managed)\Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="$(Managed)\websocket-sharp.dll" Private="false" />
+    <Reference Include="$(Managed)\Sirenix.Serialization.dll" Private="false" />
+    <Reference Include="$(Managed)\Unity.Postprocessing.Runtime.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.AIModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.AssetBundleModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.ImageConversionModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.ParticleSystemModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.TerrainPhysicsModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.TerrainModule.dll" Private="false" />
+    <Reference Include="$(Managed)\UnityEngine.TextRenderingModule.dll" Private="false" />
+  </ItemGroup>
   <!-- Build a private transport against a reference pass of this plugin. The main
        assembly has no Fika type references; only these bytes ship inside it.
-       SPT 5.0 port: built only when Fika.Core is installed in the SPT 5.0 folder (BepInEx/plugins/Fika). -->
+       Built only when Fika.Core is installed in the SPT folder (BepInEx/plugins/Fika); build.ps1 refuses a zip without it. -->
   <PropertyGroup>
-    <FikaCoreInstalled Condition="Exists('$(BepInEx)\plugins\Fika\Fika.Core.dll')">true</FikaCoreInstalled>
-    <FikaBridgeOutput>$(MSBuildProjectDirectory)/../Orbit.Fika/bin/$(Configuration)/ORBIT.Fika.Integration.dll</FikaBridgeOutput>
-    <FikaReferenceOutput>$(MSBuildProjectDirectory)/obj/fika-reference-bin/$(Configuration)/ORBIT.dll</FikaReferenceOutput>
+    <FikaCore Condition="'$(FikaCore)' == ''">$(BepInEx)\plugins\Fika\Fika.Core.dll</FikaCore>
+    <FikaCoreInstalled Condition="Exists('$(FikaCore)')">true</FikaCoreInstalled>
+    <FikaBridgeOutput>$(MSBuildProjectDirectory)/../Orbit.Fika/bin/$(SptBuild)/$(Configuration)/ORBIT.Fika.Integration.dll</FikaBridgeOutput>
+    <FikaReferenceDir>$(MSBuildProjectDirectory)/obj/$(SptBuild)/fika-reference-bin/$(Configuration)/</FikaReferenceDir>
   </PropertyGroup>
   <Target Name="BuildEmbeddedFika" BeforeTargets="PrepareForBuild" Condition="'$(BuildingFikaReference)' != 'true' And '$(FikaCoreInstalled)' == 'true'">
     <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Build"
-      Properties="BuildingFikaReference=true;OutputPath=$(MSBuildProjectDirectory)/obj/fika-reference-bin/$(Configuration)/;IntermediateOutputPath=obj/fika-reference/$(Configuration)/" />
+      Properties="BuildingFikaReference=true;OutputPath=$(FikaReferenceDir);IntermediateOutputPath=obj/$(SptBuild)/fika-reference/$(Configuration)/" />
     <MSBuild Projects="$(MSBuildProjectDirectory)/../Orbit.Fika/Orbit.Fika.csproj" Targets="Restore;Build"
-      Properties="MainAssemblyPath=$(FikaReferenceOutput);Configuration=$(Configuration)"
+      Properties="MainAssemblyPath=$(FikaReferenceDir)ORBIT.dll;FikaCore=$(FikaCore);Configuration=$(Configuration)"
       RemoveProperties="BuildingFikaReference;OutputPath;IntermediateOutputPath" />
   </Target>
   <ItemGroup Condition="'$(BuildingFikaReference)' != 'true' And '$(FikaCoreInstalled)' == 'true'">

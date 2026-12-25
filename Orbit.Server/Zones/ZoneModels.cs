@@ -16,8 +16,8 @@ public class ZoneRange
 
 public class ZoneVec
 {
-    [JsonPropertyName("x")] public float X { get; set; }
-    [JsonPropertyName("y")] public float Y { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("x")] public float X { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("y")] public float Y { get; set; }
 }
 
 public class BuiltinZoneModel : ZoneScope

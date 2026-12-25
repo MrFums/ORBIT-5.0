@@ -1,7 +1,6 @@
 using System.Reflection;
 using Comfort.Common;
 using Orbit.Core;
-using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace Orbit.Patches;
@@ -19,8 +18,12 @@ public class OrbitMoverMotionPatch : ModulePatch
         var bot = __instance._owner;
         var agent = OrbitSingleton<BotRoster>.Instance?.GetAgent(bot);
         if (agent == null || !Orbit.Helpers.Same.Ref(agent.Bot, bot) || !agent.IsActive) return true;
+#if SPT5
         // Preserve the callback's collision bookkeeping and its normal no-native-path state.
         __instance._isWorks = false; // SPT 5.0 port: renamed from _isImpostorWorks
+#else
+        __instance._isImpostorWorks = false;
+#endif
         __instance._lastFlags = flags;
         return false;
     }

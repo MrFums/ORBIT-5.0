@@ -77,7 +77,11 @@ internal sealed class QuestScavAttraction(string map, float radius)
         {
             if (objective?.TryCast<ConditionCounterCreator>() is not { } counter || counter.Conditions == null
                 || !CountsScavKills(counter) || !quest.ProgressCheckers.ContainsKey(counter)
+#if SPT5
                 || !quest.CheckVisibilityStatus(counter) || quest.CompletedConditions?.Contains(counter) == true
+#else
+                || !quest.CheckVisibilityStatus(counter) || quest.CompletedConditions?.Contains(counter.id) == true
+#endif
                 || quest.IsConditionDone(counter)) continue;
             foreach (var condition in counter.Conditions)
                 if (condition is ConditionInZone { zoneIds: { } ids })

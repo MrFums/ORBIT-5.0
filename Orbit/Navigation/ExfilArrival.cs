@@ -37,7 +37,9 @@ internal static class ExfilArrival
         || exfil.Status == EExfiltrationStatus.Hidden
         || exfil.Status == EExfiltrationStatus.AwaitsManualActivation;
 
+#if BOT_FIXES
     private const float ApproachArrivalSqr = 1.5f * 1.5f;
+#endif
 
     internal static bool IsInside(Agent agent, Waypoint location)
     {
@@ -58,6 +60,7 @@ internal static class ExfilArrival
                 trigger.LastBounds = bounds;
                 trigger.HasBounds = true;
             }
+#if BOT_FIXES
             if (bounds.Contains(agent.Position)) return true;
             // SPT 5.0 [2026-12-09, Customs ZB-013 on 1.3.5]: a multi-step exit with no NavMesh inside its trigger
             // (`EXFIL NAV: no interior NavMesh point`) is reached only at its approach point, outside the trigger.
@@ -65,6 +68,9 @@ internal static class ExfilArrival
             // RegularMode). The approach point counts as arrival for those exits only; ordinary exits never need it.
             return location.ExfilInteriorPosition == null && Orbit.Systems.MultiStepAccess.IsConditional(exfil)
                 && (agent.Position - location.Position).sqrMagnitude <= ApproachArrivalSqr;
+#else
+            return bounds.Contains(agent.Position);
+#endif
         }
         // Match navigation's trigger bounds. A missing collider still requires the normal 15m arrival radius.
         return (agent.Position - location.Position).sqrMagnitude <= 225f;

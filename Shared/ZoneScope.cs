@@ -27,15 +27,24 @@ public static class ZoneBotTypes
     // Every faction the game itself has. Stored by key in configs and zones, so keys never change.
     public static readonly string[] Keys = {
         "PMC", "Scav", "PlayerScav", "Raider", "Rogue", "Boss", "Follower", "Goons",
+#if SPT5
         "Cultist", "Bloodhound", "BlackDivision", "RUAF", "Other"
+#else
+        "Cultist", "Bloodhound", "UNTAR", "RUAF", "BlackDivision", "ISB", "Combine", "Other"
+#endif
     };
 
-    public static string Label(string key) => key switch
-    {
-        "PMC" => "PMCs", "Scav" => "Scavs", "PlayerScav" => "Player Scavs", "Raider" => "Raiders", "Rogue" => "Rogues",
-        "Boss" => "Bosses", "Follower" => "Boss followers", "Cultist" => "Cultists", "Bloodhound" => "Bloodhounds",
-        "BlackDivision" => "Black Division", "Other" => "Other bots", _ => key
-    };
+    public static string Label(string key) =>
+#if SPT5
+        key switch
+        {
+            "PMC" => "PMCs", "Scav" => "Scavs", "PlayerScav" => "Player Scavs", "Raider" => "Raiders", "Rogue" => "Rogues",
+            "Boss" => "Bosses", "Follower" => "Boss followers", "Cultist" => "Cultists", "Bloodhound" => "Bloodhounds",
+            "BlackDivision" => "Black Division", "Other" => "Other bots", _ => key
+        };
+#else
+        key;
+#endif
 }
 
 public sealed class FloorExtent

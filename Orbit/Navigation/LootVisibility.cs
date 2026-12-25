@@ -1,4 +1,3 @@
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Orbit.Helpers;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
@@ -15,8 +14,12 @@ internal static class LootVisibility
     private sealed class SurfaceInfo(Surface value) { internal readonly Surface Value = value; }
     private static readonly Orbit.Helpers.GameTable<Collider, SurfaceInfo> surfaces = new();
     private static readonly System.Func<Collider, SurfaceInfo> classify = Classify;
+#if SPT5
     // SPT 5.0: a managed array passed to a Physics NonAlloc call is copied, and the copy is what gets filled.
     private static readonly Il2CppStructArray<RaycastHit> scratch = new(16);
+#else
+    private static readonly RaycastHit[] scratch = new RaycastHit[16];
+#endif
 
     // Match structural asset identifiers. In particular a wall-mounted lamp or clock is its own asset.
     private const string Start = @"(?:^|[^a-zA-Z]|(?<=[a-z])(?=[A-Z]))";

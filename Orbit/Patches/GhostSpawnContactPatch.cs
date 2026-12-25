@@ -3,7 +3,6 @@ using Comfort.Common;
 using EFT;
 using HarmonyLib;
 using Orbit.Core;
-using SPTushonka.Reflection.Patching;
 
 namespace Orbit.Patches;
 
@@ -25,12 +24,23 @@ public class GhostSpawnActivationPatch : ModulePatch
     // SPT 5.0: the BotState setter is inlined into its callers on 1.3.5 (never fires). BotOwner.Activate()
     // (4.1 method_10, CallerCount 1) is where a bot goes Active; RegisterFirstActivation is idempotent.
     protected override MethodBase GetTargetMethod()
+#if SPT5
         => AccessTools.Method(typeof(BotOwner), nameof(BotOwner.Activate), System.Type.EmptyTypes);
 
     [PatchPostfix]
     public static void Postfix(BotOwner __instance)
+#else
+        => AccessTools.PropertySetter(typeof(BotOwner), nameof(BotOwner.BotState));
+
+    [PatchPrefix]
+    public static void Prefix(BotOwner __instance, EBotState value)
+#endif
     {
+#if SPT5
         if (__instance != null && __instance.BotState == EBotState.Active)
+#else
+        if (value == EBotState.Active)
+#endif
         {
             Orbit.Helpers.PerformanceJournal.Event("body-active", __instance?.ProfileId);
             Orbit.Helpers.SpawnDeathDiagnostics.Register(__instance, active: true);
@@ -42,12 +52,17 @@ public class GhostSpawnActivationPatch : ModulePatch
 public class GhostSpawnContactPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
+#if SPT5
         => AccessTools.PropertySetter(typeof(BotMemory), "GoalEnemy") /* 4.1 read BotOwner.Memory's field type */;
+#else
+        => AccessTools.PropertySetter(AccessTools.Field(typeof(BotOwner), nameof(BotOwner.Memory)).FieldType, "GoalEnemy");
+#endif
 
     [PatchPrefix]
     public static bool Prefix(EnemyInfo value)
         => value == null || OrbitSingleton<OrbitManager>.Instance?.DormancySystem.DeferSpawnContact(value) != true;
 
+#if SPT5
     // SPT 5.0 [2026-12-17, diagnostics only]: the game's own setter (or a goal-change handler such as
     // BirdEyeHoldLayer.OnGoalEnemyChanged) threw an NRE on Shoreline and Woods, both with the Goons in the raid.
     // Name the bot once per bot; the exception passes on unchanged.
@@ -73,6 +88,7 @@ public class GhostSpawnContactPatch : ModulePatch
         catch { }
         return __exception;
     }
+#endif
 }
 
 // Also cover direct visibility writes before SetVisible marks the contact seen and

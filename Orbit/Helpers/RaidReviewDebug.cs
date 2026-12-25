@@ -1,3 +1,7 @@
+#if SPT41
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+#endif
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -8,9 +12,6 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Text.Json.Nodes;
 
 namespace Orbit.Helpers;
 
@@ -94,8 +95,14 @@ internal sealed class RaidReviewDebug
             try
             {
                 await Download(new Uri(server, "/api/raids"), listing, deadline.Token, result, 16 * 1024 * 1024).ConfigureAwait(false);
+#if SPT5
                 // JsonNode keeps dates as text, which preserves offsets supplied by remote/Fika servers.
                 matched = Match(JsonNode.Parse(File.ReadAllText(listing), documentOptions: OrbitJson.Document) as JsonArray ?? new JsonArray(), record, context);
+#else
+                // DateParseHandling.None preserves offsets supplied by remote/Fika servers.
+                using var reader = new JsonTextReader(File.OpenText(listing)) { DateParseHandling = DateParseHandling.None, CloseInput = true };
+                matched = Match(JArray.Load(reader), record, context);
+#endif
             }
             finally { if (File.Exists(listing)) File.Delete(listing); }
             if (matched == null) throw new InvalidDataException("No unique RR raid matches this map, profile and time window.");
@@ -108,9 +115,17 @@ internal sealed class RaidReviewDebug
             await Download(new Uri(server, prefix), raidPath + ".part", deadline.Token, result).ConfigureAwait(false);
             try
             {
+#if SPT41
+                using (var reader = new JsonTextReader(File.OpenText(raidPath + ".part")) { CloseInput = true })
+#endif
                 {
+#if SPT5
                     var raid = OrbitJson.ParseObject(File.ReadAllText(raidPath + ".part"));
                     if (OrbitJson.Text(raid["raidId"]) != result.RaidId)
+#else
+                    var raid = JObject.Load(reader);
+                    if ((string)raid["raidId"] != result.RaidId)
+#endif
                         throw new InvalidDataException("RR response did not identify the selected raid.");
                 }
                 Promote(raidPath + ".part", raidPath);
@@ -215,10 +230,18 @@ internal sealed class RaidReviewDebug
             || zip.Entries.Count > 32 || zip.Entries.Sum(e => e.Length) > 2L * 1024 * 1024 * 1024)
             throw new InvalidDataException("Invalid RR export archive structure.");
         using var text = new StreamReader(metadata.Open());
+#if SPT5
         var manifest = OrbitJson.ParseObject(text.ReadToEnd());
         if (OrbitJson.TextOrNull(manifest["format"]) != "raid-review" || OrbitJson.IntOrNull(manifest["version"]) != 1
             || OrbitJson.TextOrNull(manifest["positionVersion"]) != "V4"
             || !string.Equals(OrbitJson.TextOrNull(manifest["raidId"]), raidId, StringComparison.OrdinalIgnoreCase))
+#else
+        using var reader = new JsonTextReader(text) { MaxDepth = 16 };
+        var manifest = JObject.Load(reader);
+        if ((string)manifest["format"] != "raid-review" || (int?)manifest["version"] != 1
+            || (string)manifest["positionVersion"] != "V4"
+            || !string.Equals((string)manifest["raidId"], raidId, StringComparison.OrdinalIgnoreCase))
+#endif
             throw new InvalidDataException("RR export archive does not identify the selected raid or a supported format.");
     }
 
@@ -350,6 +373,7 @@ internal sealed class RaidReviewDebug
                 transfer.Phase = "complete";
                 return true;
             }
+#if SPT5
             // SPT 5.0 port: System.Text.Json reader (was Newtonsoft); same checks, the file is read whole.
             var bytes = File.ReadAllBytes(path);
             var reader = new Utf8JsonReader(bytes, new JsonReaderOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
@@ -357,17 +381,29 @@ internal sealed class RaidReviewDebug
             try { started = reader.Read() && reader.TokenType is JsonTokenType.StartArray or JsonTokenType.StartObject; }
             catch (JsonException) { started = false; }
             if (!started)
+#else
+            using var reader = new JsonTextReader(File.OpenText(path)) { CloseInput = true };
+            if (!reader.Read() || reader.TokenType is not (JsonToken.StartArray or JsonToken.StartObject))
+#endif
                 throw new InvalidDataException("RR response is not JSON data.");
             var complete = false;
+#if SPT5
             try
             {
+#endif
                 while (reader.Read())
                 {
                     timeout.Token.ThrowIfCancellationRequested();
+#if SPT5
                     complete = reader.CurrentDepth == 0 && reader.TokenType is JsonTokenType.EndArray or JsonTokenType.EndObject;
+#else
+                complete = reader.Depth == 0 && reader.TokenType is JsonToken.EndArray or JsonToken.EndObject;
+#endif
                 }
+#if SPT5
             }
             catch (JsonException) { complete = false; }
+#endif
             if (!complete)
                 throw new InvalidDataException("RR response is incomplete JSON.");
             transfer.Phase = "complete";

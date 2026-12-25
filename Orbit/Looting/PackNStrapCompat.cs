@@ -27,7 +27,11 @@ internal static class PackNStrapCompat
         if (ServerConfig.Loot.LootPlayerBeltContents) return true;
         // The raid keeps this lookup after death, including players on a Fika host.
         var id = owner?.KilledProfileID;
+#if SPT5
         return !string.IsNullOrEmpty(id) && Singleton<GameWorld>.Instance?.GetEverExistedPlayerByProfileId(id)?.IsAI == true;
+#else
+        return !string.IsNullOrEmpty(id) && Singleton<GameWorld>.Instance?.GetEverExistedPlayerByID(id)?.IsAI == true;
+#endif
     }
 
     internal static Item ProtectedBelt(Item root)

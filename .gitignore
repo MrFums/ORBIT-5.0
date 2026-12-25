@@ -11,6 +11,10 @@ obj/
 .idea/
 *.suo
 
+# Your SPT folders (one line each)
+/spt-path.txt
+/spt41-path.txt
+
 # Local-only dev folders
 dashboard/
 scripts/
@@ -19,36 +23,13 @@ notes/
 .claude/
 refs/
 perf/
-tests/
-!/tests/
-/tests/*
-!/tests/Directory.Build.props
-!/tests/HarnessPaths.cs
-!/tests/PortDoubles/
-!/tests/BackpackLootHarness/
-!/tests/LootRoutingRegression/
-!/tests/FikaExfilRegression/
-!/tests/GrenadeDetourRegression/
-!/tests/AirdropClaimRegression/
-!/tests/AuthoredPointRegression/
-!/tests/CorpseBeltRegression/
-!/tests/CustomsBackportRegression/
-!/tests/WoodsInteractionRegression/
-!/tests/QuestScavAttractionRegression/
-!/tests/QuestSelectionRegression/
-!/tests/LoggingSettingsHarness/
-!/tests/PatrolMedicineHarness/
-!/tests/ManagedHandoffRegression/
-!/tests/SquadTravelHarness/
+
+# Tests: what a harness generates when it's run straight from here
 /tests/SquadTravelHarness/*.Generated.cs
-!/tests/ExtractionHarness/
 /tests/ExtractionHarness/*.Generated.cs
-/tests/ExtractionHarness/check_dashboard.py
-!/tests/NavigationHarness/
-/tests/NavigationHarness/*
-!/tests/NavigationHarness/Doubles.cs
-!/tests/NavigationHarness/ArrivalPorts.cs
-!/tests/NavigationHarness/PortDoubles.cs
+/tests/LootLifecycleHarness/WaypointMethods.cs
+/tests/LootDispatchHarness/StrategyMethods.cs
+__pycache__/
 
 # Local working files
 /PR_DESCRIPTION_v1.1.0.md

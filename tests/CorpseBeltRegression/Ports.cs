@@ -32,7 +32,6 @@ namespace EFT
     {
         public readonly Dictionary<string, Player> Victims = new();
         public Player GetEverExistedPlayerByID(string id) => Victims.GetValueOrDefault(id);
-        public Player GetEverExistedPlayerByProfileId(string id) => GetEverExistedPlayerByID(id); // SPT 5.0 port: 1.3.5 name
     }
 }
 

@@ -32,7 +32,9 @@ internal class IdleAction(BotOwner botOwner) : CustomLogic(botOwner)
             return;
         }
         agent.PatrolCare.Check(agent, now);
+#if BOT_FIXES
         PatrolReload.Check(agent);
+#endif
         _nextCheck = now + (agent.PatrolCare.FollowUp || agent.PatrolCare.Surgery.Requested ? 1f : 10f);
     }
 }
@@ -346,12 +348,14 @@ public class OrbitBrainLayer : CustomLayer
                 _agent.Stuck.Recovery.CancelHandoff();
                 Log.Debug($"{_agent} stopping builtin bot mover");
                 mover.Stop();
+#if BOT_FIXES
                 const float PostCombatHoldSeconds = 5f;
                 if (Time.time - _sainCombatEndedAt < 1f)
                 {
                     _agent.PostCombatHoldUntil = Time.time + PostCombatHoldSeconds;
                     Log.Debug($"{_agent} post-combat hold {PostCombatHoldSeconds:F0}s: no task, path or turn until SAIN stays out");
                 }
+#endif
                 _agent.IsActive = true;
             }
             else

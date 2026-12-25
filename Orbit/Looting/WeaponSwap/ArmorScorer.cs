@@ -21,10 +21,23 @@ public static class ArmorScorer
     public static float Score(Item item, string logTag = null)
     {
         if (item == null) return 0f;
+#if BOT_FIXES
         var armorClass = EffectiveClass(item, out var durabilityRatio, out var anyArmor);
         if (!anyArmor) return 0f;
+#else
+        var armor = item.GetItemComponent<ArmorComponent>();
+        if (armor == null) return 0f;
+
+        var armorClass = armor.ArmorClass;
+#endif
 
         var classScore = armorClass * ArmorClassWeight;
+#if !BOT_FIXES
+        var repairable = item.GetItemComponent<RepairableComponent>();
+        var durabilityRatio = 1f;
+        if (repairable != null && repairable.MaxDurability > 0f)
+            durabilityRatio = UnityEngine.Mathf.Clamp01(repairable.Durability / repairable.MaxDurability);
+#endif
         var durabilityScore = durabilityRatio * DurabilityWeight;
 
         var price = ItemPriceLookup.GetPrice(item);
@@ -38,6 +51,7 @@ public static class ArmorScorer
         return total;
     }
 
+#if BOT_FIXES
     /// <summary>
     /// Best armor class among the item and the items in its slots (plates, soft inserts, helmet parts).
     /// durabilityRatio is the lowest durability ratio among the best-class parts (the weakest plate is the one
@@ -50,8 +64,10 @@ public static class ArmorScorer
         anyArmor = false;
         Visit(item, ref best, ref durabilityRatio, ref anyArmor, 0);
         return best;
+#endif
     }
 
+#if BOT_FIXES
     private static void Visit(Item part, ref int best, ref float durabilityRatio, ref bool anyArmor, int depth)
     {
         if (part == null || depth > 4) return;
@@ -73,3 +89,4 @@ public static class ArmorScorer
                 Visit(slot?.ContainedItem, ref best, ref durabilityRatio, ref anyArmor, depth + 1);
     }
 }
+#endif

@@ -42,6 +42,14 @@ internal static class GhostDeathDiagnostics
         Bind(harmony, typeof(Player), "CreateCorpse", TransitionPhase.GhostCorpse, calls: true);
         Bind(harmony, typeof(Player), "ApplyCorpseImpulse", TransitionPhase.GhostCorpseImpulse);
         Bind(harmony, typeof(Player), "PlayDeathSound", TransitionPhase.GhostDeathSound);
+#if SPT41
+        // Install every outer timing hook before preparing wrappers that call those methods.
+        foreach (var target in CallTargets)
+        {
+            try { harmony.Patch(target, transpiler: new HarmonyMethod(typeof(GhostDeathDiagnostics), nameof(Calls))); }
+            catch (Exception e) { Log.Warning($"Ghost death call details unavailable for {target.DeclaringType?.Name}.{target.Name}: {e.Message}"); }
+        }
+#endif
         // SPT 5.0: the per-call timing transpilers are not installed. A game method's interop body is a stub that
         // calls il2cpp_runtime_invoke; the real calls are native, so a transpiler would only time the stub.
         // The outer timings above still work.

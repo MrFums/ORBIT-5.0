@@ -88,8 +88,6 @@ namespace Orbit.Systems
         private readonly float _cellSize;
         public WaypointSystem(float cellSize = 75f) => _cellSize = cellSize;
         private const int OwnKillCorpseMaxCellDistance = 3;
-        // SPT 5.0 value check before walking: no value refusals in these fixtures.
-        internal static bool SkipCheapLoose(Agent member, Waypoint pick) => false;
         public Vector2Int GridSize => new(3,1);
         private readonly Cell[,] _cells = { {new()}, {new()}, {new()} };
         public Cell[,] Cells => _cells;

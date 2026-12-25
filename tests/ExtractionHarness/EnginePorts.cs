@@ -22,7 +22,7 @@ namespace UnityEngine
         public static Matrix4x4 identity => default;
         public Vector3 MultiplyPoint3x4(Vector3 p) => p + Translation;
     }
-    public partial class Transform { public Matrix4x4 worldToLocalMatrix => new(-position); public Transform root { get { var t = this; while (t.parent != null) t = t.parent; return t; } } }
+    public partial class Transform { public Matrix4x4 worldToLocalMatrix => new(-position); }
     public partial struct Bounds
     {
         public Bounds(Vector3 centre, Vector3 extentSize)
@@ -86,7 +86,6 @@ namespace Orbit.Sain { internal static class PersonalityFallback { internal cons
 namespace Orbit.Helpers
 {
     public static class RoleExtensions { public static bool IsPMC(this int role) => role == 0; }
-    public static class PadlockBridge { public static bool IsPadlocked(object target) => false; public static bool HasThroughLink(object target) => false; }
     public static partial class PerformanceJournal
     {
         public static void Event(string name, string profile, string detail, int squad) { }

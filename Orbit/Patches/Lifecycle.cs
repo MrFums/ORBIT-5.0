@@ -5,7 +5,6 @@ using EFT;
 using Orbit.Core;
 using Orbit.Helpers;
 using Orbit.Navigation;
-using SPTushonka.Reflection.Patching;
 
 namespace Orbit.Patches;
 
@@ -25,6 +24,7 @@ public class OrbitInitPatch : ModulePatch
     public static void Postfix(BotsController __instance)
     {
         Log.Debug("Initializing ORBIT runtime");
+#if SPT5
         // SPT 5.0: scripted maps (Icebreaker, Terminal, the tutorial) keep the game's AI. No runtime is made, so the
         // tick, the brain layer and the bypass patches all see "ORBIT not initialised" and leave every bot native.
         var mapId = Singleton<GameWorld>.Instance?.LocationId;
@@ -35,6 +35,7 @@ public class OrbitInitPatch : ModulePatch
             return;
         }
         OrbitTickPatch.Controller = __instance;
+#endif
         BotHealingFixesCompat.Enable();
 
         // Re-fetch the server config before anything reads it this raid, so a Save in the server
@@ -50,12 +51,15 @@ public class OrbitInitPatch : ModulePatch
         var orbit = new OrbitManager(__instance, botRoster);
 
         OrbitSingleton<OrbitManager>.Create(orbit);
+#if SPT5
         Orbit.Helpers.NativeShare.Audit("raid-start");
         Orbit.Helpers.PatchHitLogger.Install("raid-start");
+#endif
         OrbitSingleton<BotRoster>.Create(botRoster);
     }
 }
 
+#if SPT5
 /// <summary>
 /// Per-frame driver. AICoreController.Update is where BSG ticks the bot layer + action machinery, which
 /// is the right moment to evaluate dispatch state. Runs as a POSTFIX — running a prefix or replacing the
@@ -67,11 +71,19 @@ public class OrbitInitPatch : ModulePatch
 // OrbitRunner.Update (an injected MonoBehaviour, every frame) calls Tick with the controller BotsController.Init
 // handed over (OrbitInitPatch).
 public static class OrbitTickPatch
+#else
+public class OrbitTickPatch : ModulePatch
+#endif
 {
+#if SPT5
     internal static BotsController Controller;
 
     internal static void Tick()
+#else
+    protected override MethodBase GetTargetMethod()
+#endif
     {
+#if SPT5
         var controller = Controller;
         if (controller == null) return;
         AICoreController core;
@@ -79,6 +91,16 @@ public static class OrbitTickPatch
         catch { Controller = null; return; } // destroyed with its world
         // _enable is BSG's IsActive flag — skip the tick when their controller hasn't enabled itself.
         if (core == null || !core._enable)
+#else
+        return typeof(AICoreController).GetMethod(nameof(AICoreController.Update));
+    }
+
+    [PatchPostfix]
+    public static void Postfix(AICoreController __instance)
+    {
+        // _enable is BSG's IsActive flag — skip the tick when their controller hasn't enabled itself.
+        if (!__instance._enable)
+#endif
             return;
 
         // The singleton can be absent here: released at raid end while a queued AICoreController tick
@@ -128,6 +150,7 @@ public class OrbitDisposePatch : ModulePatch
     [PatchPostfix]
     public static void Postfix()
     {
+#if SPT5
         // This runs from GameWorld.Dispose at raid end and MUST NOT throw. Under FIKA, an exception
         // escaping here aborts the host's lobby/raid teardown and leaves FIKA in an undefined state
         // (issue #6: "ORBIT is unable to complete its dispose operation... Object reference not set").
@@ -139,6 +162,7 @@ public class OrbitDisposePatch : ModulePatch
         OrbitTickPatch.Controller = null;
         Orbit.Patches.DoorCollisionCleanup.Clear();
         AirdropReleasedPatch.Clear();
+#endif
         try
         {
             Plugin.LogSource.LogInfo("Disposing ORBIT static + long-lived state");

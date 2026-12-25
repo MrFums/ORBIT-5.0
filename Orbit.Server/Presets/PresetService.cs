@@ -65,12 +65,16 @@ public sealed partial class PresetService(ConfigService configs, ZoneStoreServic
                 {
                     _library = JsonSerializer.Deserialize<PresetLibrary>(File.ReadAllText(LibraryPath), Json)
                         ?? throw new InvalidDataException("Empty preset library.");
+#if SPT5
                     if (ValidateLibrary(_library))
                     {
                         var original = LibraryPath + ".before-map-merge.bak";
                         if (!File.Exists(original)) File.Copy(LibraryPath, original);
                         Persist(_library);
                     }
+#else
+                    if (ValidateLibrary(_library)) Persist(_library);
+#endif
                 }
                 else
                 {
@@ -156,7 +160,7 @@ public sealed partial class PresetService(ConfigService configs, ZoneStoreServic
                 if (_library.ActiveAddon != null)
                 {
                     var next = Clone(_library);
-                    var snapshot = ApplyAddon(_active, update);
+                    var snapshot = ApplyAddon(_active, update, seedVariant: false);
                     next.ActiveAddon = new UserPreset
                         { Id = update.Id, Name = update.Name, AddonRevision = update.Revision, Snapshot = snapshot };
                     next.ActiveId = update.Id;
@@ -340,13 +344,27 @@ public sealed partial class PresetService(ConfigService configs, ZoneStoreServic
     private PresetSnapshot Defaults() => new()
         { Config = JsonSerializer.Deserialize<JsonElement>(ConfigService.DefaultJson), Maps = zones.DefaultSnapshot() };
 
-    private PresetSnapshot ApplyAddon(PresetSnapshot baseline, PresetAddon addon, bool includeRushPoints = true)
+    private PresetSnapshot ApplyAddon(PresetSnapshot baseline, PresetAddon addon, bool includeRushPoints = true, bool seedVariant = true)
     {
         var combined = Normalize(baseline);
         if (addon.Config is { } patch)
             combined.Config = JsonSerializer.Deserialize<JsonElement>(AddonDiscovery.OverlayConfig(combined.Config.GetRawText(), patch));
         if (includeRushPoints) combined.Config = AddonDiscovery.OverlayRushPoints(combined.Config, addon.RushPoints);
         foreach (var (map, content) in addon.Maps) combined.Maps[map] = content;
+#if SPT41
+        // When selecting an older addon, seed from its own Customs data. Later changes
+        // to the active addon only replace maps it actually supplies.
+        seedVariant = seedVariant && addon.Id != _library.ActiveId;
+        if (seedVariant && addon.Maps.ContainsKey(CustomsBackport.BaseId) && !addon.Maps.ContainsKey(CustomsBackport.Key))
+            combined.Maps.Remove(CustomsBackport.Key);
+        if (seedVariant && includeRushPoints)
+        {
+            var points = addon.Config is { } config ? AddonDiscovery.ReadRushPoints(config) : new();
+            foreach (var (map, catalogue) in addon.RushPoints) points[map] = catalogue;
+            if (points.TryGetValue(CustomsBackport.BaseId, out var customs) && !points.ContainsKey(CustomsBackport.Key))
+                combined.Config = AddonDiscovery.OverlayRushPoints(combined.Config, new() { [CustomsBackport.Key] = customs });
+        }
+#endif
         return Normalize(combined);
     }
 
@@ -356,6 +374,10 @@ public sealed partial class PresetService(ConfigService configs, ZoneStoreServic
         if (snapshot.Maps == null) throw new InvalidDataException("Preset maps cannot be null.");
         foreach (var (id, model) in LegacyMaps.UpgradeZones(snapshot.Maps, snapshot.Config, zones))
             result.Maps[id] = zones.NormalizeSnapshot(id, JsonSerializer.Serialize(model, Json));
+#if SPT41
+        if (!result.Maps.ContainsKey(CustomsBackport.Key) && result.Maps.TryGetValue(CustomsBackport.BaseId, out var customs))
+            result.Maps[CustomsBackport.Key] = zones.NormalizeSnapshot(CustomsBackport.Key, JsonSerializer.Serialize(customs, Json));
+#endif
         // Future releases can add maps without invalidating existing presets.
         foreach (var (id, model) in zones.DefaultSnapshot()) result.Maps.TryAdd(id, model);
         return result;
@@ -404,11 +426,23 @@ public sealed partial class PresetService(ConfigService configs, ZoneStoreServic
     {
         if (library.Format != "orbit-presets/1" || library.Presets == null) throw new InvalidDataException("Unsupported preset library.");
         var ids = new HashSet<string>();
+#if SPT5
         var upgraded = false;
+#else
+        var seeded = false;
+        static bool HasVariantPoints(JsonElement config) =>
+            config.TryGetProperty("rush", out var rush) && rush.TryGetProperty("maps", out var maps)
+            && maps.TryGetProperty(CustomsBackport.Key, out _);
+#endif
         PresetSnapshot Upgrade(PresetSnapshot saved)
         {
             var normalized = Normalize(saved);
+#if SPT5
             upgraded |= saved.Maps.Keys.Any(LegacyMaps.IsVariant) || LegacyMaps.NeedsUpgrade(saved.Config);
+#else
+            if (!saved.Maps.ContainsKey(CustomsBackport.Key) || (HasVariantPoints(normalized.Config) && !HasVariantPoints(saved.Config)))
+                seeded = true;
+#endif
             return normalized;
         }
         foreach (var preset in library.Presets)
@@ -424,7 +458,11 @@ public sealed partial class PresetService(ConfigService configs, ZoneStoreServic
         }
         if (library.ActiveId != "default" && !ids.Contains(library.ActiveId) && library.ActiveAddon == null)
             throw new InvalidDataException("The active preset is missing.");
+#if SPT5
         return upgraded;
+#else
+        return seeded;
+#endif
     }
 
     private void Persist(PresetLibrary library) => AtomicWrite(LibraryPath, JsonSerializer.Serialize(library, Json));

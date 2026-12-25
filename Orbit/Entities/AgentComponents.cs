@@ -2,10 +2,13 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Orbit.Helpers;
 using Orbit.Navigation;
+using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
 
 namespace Orbit.Entities;
 
+#if SPT5
 // ╔══════════════════════════════════════════════════════════════════╗
 // ║ Per-agent component blocks. Each piece is small and they're       ║
 // ║ always read together as the agent's "current state", so they      ║
@@ -21,13 +24,20 @@ public struct AreaSweepHandle
     public bool IsCompleted => true;
     public void Complete() { }
 }
+#endif
 
 public sealed class AreaSweepJob
 {
+#if SPT5
     public AreaSweepHandle Handle;
     public RaycastHit[] Hits;
     public Vector3[] Directions;
     public bool[] Hit;
+#else
+    public JobHandle Handle;
+    public NativeArray<RaycastCommand> Commands;
+    public NativeArray<RaycastHit> Hits;
+#endif
     internal int Count;
     internal bool InUse, Retired;
 }
@@ -97,9 +107,11 @@ public class Movement
     /// checks against valid positions all read as way out of range.</summary>
     public Vector3 Target = Infinity;
     public Vector3[] Path;
+#if BOT_FIXES
     /// <summary>One bit per path corner the follower must reach before turning to the next one (doorway centring).</summary>
     public ulong HeldCorners;
     public bool IsHeldCorner(int corner) => corner is >= 0 and < 64 && (HeldCorners & (1UL << corner)) != 0;
+#endif
     public MovementStatus Status = MovementStatus.Stopped;
 
     public int CurrentCorner;
@@ -117,7 +129,9 @@ public class Movement
     /// pushing forward through the doorway.</summary>
     public float DoorInteractHoldUntil = -1f;
     internal readonly Orbit.Systems.DoorRecoveryWindow DoorRecovery = new();
+#if BOT_FIXES
     internal readonly Orbit.Systems.JumpWatchState JumpWatch = new();
+#endif
     internal float NextDoorCloseGuardLog;
     internal readonly Orbit.Systems.NearbyDoorCache GhostDoors = new();
 
@@ -247,9 +261,11 @@ public class Stuck
     public float IdleRescueSince = -1f; // -1 = not tracking
     public float IdleRescueLastObservedAt = -1f;
     public bool IdleRescueIntent;
+#if BOT_FIXES
     public bool IdleRescueNotStranded;
     // SPT 5.0 [2026-12-17]: last time the bot was boxed in at its own avoided place (AVOID PINNED); -1 = never
     public float AvoidPinnedAt = -1f;
+#endif
     internal readonly Orbit.Systems.LocalEscapeSearch LocalEscape = new();
 
     // Spawn-island rescue: keys off being parked near spawn while unable to path to any other agent, since such a

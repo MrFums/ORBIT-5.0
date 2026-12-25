@@ -10,7 +10,11 @@ namespace Orbit.Systems;
 /// <summary>Reserve-point metadata is not itself a physical interaction.</summary>
 internal static class NativeGhostPatrol
 {
+#if SPT5
     private static readonly MemberInfo ResultField = GameField.Find(typeof(AReserveWayAction), "CurrentResult"); // 4.1: _cuResult
+#else
+    private static readonly FieldInfo ResultField = AccessTools.Field(typeof(AReserveWayAction), "_cuResult");
+#endif
     private static readonly Func<AReserveWayAction, bool> DropPending = PendingReader(typeof(DropItemReservWay));
     private static readonly Func<AReserveWayAction, bool> HealPending = PendingReader(typeof(DropItemAndHealReservWay));
     private static readonly Func<AReserveWayAction, bool> MedsPending = PendingReader(typeof(UseSurgeKitReservWay));
@@ -92,11 +96,11 @@ internal static class NativeGhostPatrol
     {
         if (NativeGhostSystem.RetainsNativeState(bot))
         {
-            if (!NativeGhostSystem.OwnsInactiveMovement(bot)) return EReserveWayResult.Stay;
+            if (!NativeGhostSystem.OwnsInactiveMovement(bot)) return Il2Cpp.Stay;
             // The native chooser may replace the point inside this same action tick. Check
             // the actual callee before it consumes drop/heal state, including unknown scripts.
             if (!PassiveUpdate(action) && NativeGhostSystem.DeferBodyOperation(bot, "patrol update " + Snapshot(bot)))
-                return EReserveWayResult.Stay;
+                return Il2Cpp.Stay;
         }
         return null;
     }

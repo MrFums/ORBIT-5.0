@@ -4,6 +4,8 @@
 
 <h1 align="center">ORBIT for SPT 5</h1>
 
+> ⚠️ **This branch isn't properly tested yet.** It's the 4.1 and 5.0 versions put together in one source. Both build and the automated tests give the same results as before, but nobody has played a raid with either one, and Fika co-op hasn't been tried at all. If you just want to play, get the [release](https://github.com/MrFums/ORBIT-for-SPT-5/releases) instead.
+
 ORBIT gives the bots something to do. PMCs go after quests, loot, rush spawns and bosses, camp extracts, hunt airdrops and leave when they've got what they came for. Scavs roam and loot. Ghost Mode puts bots that are far away from you into a much cheaper simulation, so the raid carries on around you without eating your fps.
 
 This is [Chazut's ORBIT](https://github.com/Chazut/ORBIT) moved over to SPT 5.0. I look after this version, Chazut looks after the 4.1 one. If you find a bug on 5.0, please report it [here](https://github.com/MrFums/ORBIT-for-SPT-5/issues) and not to Chazut.
@@ -37,6 +39,12 @@ If you don't want ORBIT touching a faction at all, turn on its Vanilla switch on
 ## Reporting a bug
 
 Turn Quiet logging off in F12, play until it happens again, then click **Create debug ZIP** and attach that file to the report. The map, the bot's name and roughly when it happened help a lot.
+
+## Building it
+
+The 4.1 and 5.0 versions come from the same source. Put your SPT folder's path in `spt-path.txt` (5.0) or `spt41-path.txt` (4.1) next to `build.ps1`, and run `.\build.ps1`. It builds both, or add `-Spt 4.1` or `-Spt 5.0` for just one. You need the .NET 10 SDK, and Fika has to be installed in that SPT folder. The zips end up in `dist`.
+
+In the code, `#if SPT5` and `#if SPT41` mark what's different, and a file that's only for one version has it in its name, like `OrbitJson.Spt41.cs`. How to run the tests is in [TESTING.md](TESTING.md), and the 4.1 readme is [here](README-4.1.md).
 
 ## Credits
 

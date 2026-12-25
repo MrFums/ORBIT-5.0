@@ -1102,3 +1102,13 @@ Chazut's 53 commits since the port's base (48781a8, 2026-12-02) up to f16bee9 (3
 - The web UI's Guide button opens `docs` on the `main` branch.
 - **Rush points checked against the 5.0 server data:** every boss with points spawns on that map. Exception: Sanitar's six resort points on Shoreline. He
   only spawns at the port and greenhouses on 5.0 (4.1 also had the resort). ABPS's default config still uses the resort. Points unchanged for now.
+
+## One codebase with 4.1 (2026-12-25)
+
+Branch `one-codebase`: this branch (`98816c7`) and Chazut's 3.6.0 (`f16bee9`) in one source. `-p:Spt=5.0` or `-p:Spt=4.1` picks the build.
+
+- Bot behaviour on 5.0 is unchanged: 21 client files differ when decompiled, all of it the same code going through shared helpers.
+- The server mod's GUID is now `com.chazut.orbit`, like Chazut's last commit (it was `com.chazut.orbit.server`; Forge wants client and server the same).
+- The bot fixes made here are behind `BOT_FIXES`: always on for 5.0, off for 4.1 until they've had raids there (`build.ps1 -Spt 4.1 -BotFixes`).
+- Settings only one version has are never written to the other's config file.
+- Tests: Chazut's are in `tests`, 5.0's own versions of some are in `tests-spt5`. Run `python tests/run-port-checks.py`.

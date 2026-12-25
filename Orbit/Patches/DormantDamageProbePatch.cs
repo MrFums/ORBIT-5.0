@@ -6,7 +6,6 @@ using EFT.HealthSystem;
 using HarmonyLib;
 using Orbit.Navigation;
 using Orbit.Systems;
-using SPTushonka.Reflection.Patching;
 
 namespace Orbit.Patches;
 

@@ -6,9 +6,6 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Text.Json.Nodes;
 using Orbit.Debugging;
 
 namespace Orbit.Helpers;
@@ -53,7 +50,7 @@ internal sealed class DebugRelayTransfer
         {
             var report = Report(zip);
             VerifyIdentity(report, raid);
-            final = report["Raid"]?["EndedUtc"] != null;
+            final = !OrbitJson.IsNull(report["Raid"]?["EndedUtc"]);
         }
         await Send(new DebugRelayRequest { Operation = "begin", Raid = raid, Ticket = ticket,
             Hash = hash, Length = file.Length, Final = final }, cancel).ConfigureAwait(false);
@@ -194,7 +191,7 @@ internal sealed class DebugRelayTransfer
                 foreach (var entry in local.Entries.Where(e => e.FullName != "report.json")) Copy(entry, output, entry.FullName);
                 if (host != null) foreach (var entry in host.Entries) Copy(entry, output, "Host/" + entry.FullName);
                 using var writer = new StreamWriter(output.CreateEntry("report.json").Open());
-                writer.Write(report.ToJsonString(OrbitJson.Indented));
+                writer.Write(OrbitJson.Print(report));
             }
             File.Replace(staging, path, null);
         }

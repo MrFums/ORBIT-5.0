@@ -53,7 +53,8 @@ public partial class WaypointSystem
     private readonly List<Zone> _zones;
     private readonly Vector2[,] _advectionField;
     private readonly string _mapId;
-    internal string RecordedMap => _mapId;
+    private readonly string _zoneKey;
+    internal string RecordedMap => _zoneKey;
 
     // Player convergence: a per-cell pull toward the living human player(s), refreshed every 30s as
     // they move. Folded into RequestNear's preferred-direction sum alongside advection / home / main.
@@ -104,13 +105,16 @@ public partial class WaypointSystem
     public Vector2[,] ConvergenceField => _convergenceField;
     public List<Zone> Zones => _zones;
 
-    public WaypointSystem(string mapId, WaypointConfig waypointConfig, BotsController botsController, List<Player> humanPlayers)
+    public WaypointSystem(string mapId, string zoneKey, WaypointConfig waypointConfig, BotsController botsController, List<Player> humanPlayers)
     {
         _mapId = mapId;
-        _zoneConfig = waypointConfig.ResolveZones(mapId);
+        _zoneKey = zoneKey;
+        _zoneConfig = waypointConfig.ResolveZones(zoneKey, mapId);
         // Zone editor (server web UI): the server's per-map zones override the local JSON for the
-        // whole session; without a reachable server mod the local files stay authoritative.
-        if (ServerConfig.TryGetZoneOverride(mapId, out var serverZones))
+        // whole session; without a reachable server mod the local files stay authoritative. A map
+        // variant reads its own key first, then the base map's (older server mods only know the base).
+        if (ServerConfig.TryGetZoneOverride(zoneKey, out var serverZones)
+            || (zoneKey != mapId && ServerConfig.TryGetZoneOverride(mapId, out serverZones)))
             _zoneConfig.ApplyOverride(serverZones);
         _botsController = botsController;
         _spawnEntryPoints = SpawnEntryPoints.Capture();
@@ -120,7 +124,7 @@ public partial class WaypointSystem
         // radii from it.
         // map= is parsed by dashboard/parse_log.py for the per-raid index — keep the format in sync.
         Log.Info($"Calculating world geometry (map={mapId})");
-        var geometryConfig = waypointConfig.ResolveGeometry(mapId);
+        var geometryConfig = waypointConfig.ResolveGeometry(zoneKey, mapId);
         _cellSize = geometryConfig.CellSize;
         _cellSubSize = _cellSize / 2f;
 
@@ -243,9 +247,7 @@ public partial class WaypointSystem
         _advectionField = new Vector2[_gridSize.x, _gridSize.y];
         CalculateAdvectionZones();
 
-        // Convergence — null in the zone JSON (file predates the restore) falls back to the compiled-in
-        // per-map default; radius/force are sampled once per raid from their ranges.
-        _convergence = _zoneConfig.Value.Convergence ?? WaypointConfig.DefaultConvergenceFor(mapId);
+        _convergence = _zoneConfig.Value.Convergence ?? WaypointConfig.DefaultConvergenceFor(zoneKey, mapId);
         _convergenceRadius = _convergence.Radius.SampleUniform();
         _convergenceForce = _convergence.Force.SampleUniform();
         _convergenceField = new Vector2[_gridSize.x, _gridSize.y];
@@ -260,7 +262,7 @@ public partial class WaypointSystem
     public void ReloadConfig()
     {
         _zoneConfig.Reload();
-        _convergence = _zoneConfig.Value.Convergence ?? WaypointConfig.DefaultConvergenceFor(_mapId);
+        _convergence = _zoneConfig.Value.Convergence ?? WaypointConfig.DefaultConvergenceFor(_zoneKey, _mapId);
         _convergenceRadius = _convergence.Radius.SampleUniform();
         _convergenceForce = _convergence.Force.SampleUniform();
         CalculateConvergence();
@@ -271,7 +273,9 @@ public partial class WaypointSystem
     public void Update()
     {
         UpdateLateQuestTriggers();
+#if BOT_FIXES
         UpdateLateLoot();
+#endif
         PumpDispatchSearches();
         if (_objectiveWork.CanPump(Time.frameCount))
         {
@@ -2303,11 +2307,16 @@ public partial class WaypointSystem
 
     public bool IsReachableFromPosition(Vector3 from, Vector3 to)
     {
+#if BOT_FIXES
         if (!CalculateTimedPath(from, to, _reachabilityScratchPath, TransitionPhase.WaypointPath, "position reachability", -1))
             return false;
         var status = _reachabilityScratchPath.status;
         return status == NavMeshPathStatus.PathComplete
                || Navigation.PathStitch.TryStitch(from, to, status, _reachabilityScratchPath.corners, out _);
+#else
+        return CalculateTimedPath(from, to, _reachabilityScratchPath, TransitionPhase.WaypointPath, "position reachability", -1)
+               && _reachabilityScratchPath.status == NavMeshPathStatus.PathComplete;
+#endif
     }
 
     private static bool CalculateTimedPath(Vector3 from, Vector3 to, NavMeshPath path,
@@ -2351,6 +2360,7 @@ public partial class WaypointSystem
         var corners = path.corners;
         reachable = reachable && corners.Length > 0
                     && (corners[corners.Length - 1] - loc.Position).sqrMagnitude <= 1f;
+#if BOT_FIXES
         // A long route can come back partial from the search limit alone (Reserve D-2): try
         // stepping stones before calling it blocked.
         if (!reachable && Navigation.PathStitch.TryStitch(origin, loc.Position, path.status, corners, out var stitched))
@@ -2359,6 +2369,7 @@ public partial class WaypointSystem
             corners = stitched;
             Log.Debug($"{loc} reached by stitched route ({stitched.Length} corners) after a partial path from {origin}");
         }
+#endif
         // A partial approach from the power station facade stops too far from the lock
         // for the generic endpoint test. Only actual loot inside Voron's room gets this door.
         loc.VoronLootDoor = VoronLootApproach.RoomDoor(loc, _voronLootDoor);
@@ -2426,6 +2437,7 @@ public partial class WaypointSystem
     // Empirically 12m covers any reasonable Tarkov room.
     private const float LockedDoorDetectionRadius = 12f;
 
+#if BOT_FIXES
     /// <summary>Appends every waypoint whose grid cell overlaps the square of half-width <paramref name="radius"/>
     /// around <paramref name="pos"/> (callers filter by exact distance).</summary>
     internal void CollectWaypointsNear(Vector3 pos, float radius, List<Waypoint> into)
@@ -2440,6 +2452,7 @@ public partial class WaypointSystem
 
     internal int SquadUnreachableCount(Squad squad)
         => squad != null && _squadUnreachable.TryGetValue(squad.Id, out var set) ? set.Count : 0;
+#endif
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool IsSquadKnownUnreachable(Squad squad, int locId)
@@ -2646,10 +2659,12 @@ public partial class WaypointSystem
                 if (!NoBackpackExfil.CanPlan(squad, solo)) return true;
                 continue;
             }
+#if BOT_FIXES
             // A world-event exit (Labs elevators and gates: power on) is usable once the game itself shows it open.
             if (reqs[i].Requirement == ERequirementState.WorldEvent
                 && exfil.Status is EExfiltrationStatus.RegularMode or EExfiltrationStatus.Countdown)
                 continue;
+#endif
             switch (reqs[i].Requirement)
             {
                 case ERequirementState.ScavCooperation:

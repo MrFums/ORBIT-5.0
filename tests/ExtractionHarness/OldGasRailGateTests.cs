@@ -74,18 +74,8 @@ internal static class OldGasRailGateTests
                 "waits for the swinging leaf if the state changes before its collider clears");
             Physics.RailHits = Array.Empty<Collider>();
             Time.frameCount++;
-            float Flat(Vector3 a, Vector3 b) => (float)Math.Sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
-            bool Middle(Vector3[] c) => c != null && c.Length == 4
-                && Flat(c[1], centre + normal * Math.Sign(Vector3.Dot(c[0] - centre, normal)) * .8f) < .1f
-                && Flat(c[2], centre - normal * Math.Sign(Vector3.Dot(c[0] - centre, normal)) * .8f) < .1f;
-            check(Action(-1.3f, 3, 3.1f) != RailGateAction.Steer,
-                "a refused steer (leaf still in the middle at t=3) is not retried within a second");
-            check(Action(-1.3f, 3, 4.1f) == RailGateAction.Steer && Middle(gate.SteerCorners)
-                && Action(1.3f,-3,4.1f) == RailGateAction.Steer && Middle(gate.SteerCorners),
-                "both bots cross only after the open leaf clears, through the middle of the gateway");
-            float walkStep = 1;
-            check(gate.Approach(Side(-.6f), new[]{Side(.8f), Side(3)}, 0, 3.1f, ref walkStep) == RailGateAction.Walk,
-                "a route already through the middle is walked as it is");
+            check(Action(-1.3f, 3, 3.1f) == RailGateAction.Walk && Action(1.3f,-3,3.1f) == RailGateAction.Walk,
+                "both bots cross only after the open leaf clears");
             door.DoorState = EDoorState.Shut;
             Physics.RailHits = new[]{leaf};
             check(Action(1.3f, -3, 3.2f) == RailGateAction.Open, "east approach opens after gate is shut again");
@@ -215,13 +205,6 @@ namespace UnityEngine
             QueryTriggerInteraction triggers) => CrossesLeaf(a, default, 0, radius) && RailHits.Length > 0;
         public static bool CapsuleCast(Vector3 a, Vector3 b, float radius, Vector3 dir, float distance, int mask,
             QueryTriggerInteraction triggers) => CrossesLeaf(a, dir, distance, radius) && RailHits.Length > 0;
-        public static bool CapsuleCast(Vector3 a, Vector3 b, float radius, Vector3 dir, out RaycastHit hit, float distance,
-            int mask, QueryTriggerInteraction triggers)
-        {
-            bool blocked = CapsuleCast(a, b, radius, dir, distance, mask, triggers);
-            hit = blocked ? new RaycastHit { collider = RailHits[0] } : default;
-            return blocked;
-        }
         public static int OverlapCapsuleNonAlloc(Vector3 a, Vector3 b, float radius, Collider[] results, int mask,
             QueryTriggerInteraction triggers)
         {

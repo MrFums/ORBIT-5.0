@@ -614,6 +614,7 @@ public partial class DormancySystem
             {
                 // Despawning/extracting player with disposed components — skip it, never kill the scan.
             }
+#if BOT_FIXES
         }
         AddFreecamViewer();
         // Dev hook for self-test raids (RaidTest sets it by reflection; nothing in ORBIT does): extra viewer points,
@@ -686,6 +687,7 @@ public partial class DormancySystem
             catch { headless = false; }
             _fikaHeadlessHost = headless;
             return headless;
+#endif
         }
     }
 
@@ -1187,7 +1189,9 @@ public partial class DormancySystem
             wakePose.RestoreIfMoved("patrol resume");
             bot.PostActivate();
             wakePose.RestoreIfMoved("post activation");
+#if BOT_FIXES
             wakePose.SyncSteering(bot);
+#endif
             // Ground and fall bookkeeping were frozen while dormant (DormantGroundCollisionPatch): restart
             // them from the current height so a ghost that walked downhill does not "land" from its
             // sleep altitude on the first live tick.
@@ -1299,7 +1303,11 @@ public partial class DormancySystem
                 if (mainCamera != null)
                 {
                     var opticManager = cameraManager.OpticCameraManager;
+#if SPT5
                     var scoped = opticManager != null && opticManager.CurrentOpticSight != null /* 4.1 IsAnyOpticCameraRendering */;
+#else
+                    var scoped = opticManager != null && opticManager.IsAnyOpticCameraRendering;
+#endif
                     if (OrbitScopeViews.TryReadLocal(_gameWorld.MainPlayer, out var pipView))
                     {
                         // Do not cache PiP's zoomed main-camera FOV as an unscoped reference.
@@ -1568,6 +1576,7 @@ public partial class DormancySystem
 
             var key = string.CompareOrdinal(a.Key, b.Key) < 0 ? a.Key + "|" + b.Key : b.Key + "|" + a.Key;
             if (_hostilityCache.TryGetValue(key, out var cached)) return cached;
+#if SPT5
             // SPT 5.0: the group's hostility system judges every player and keeps the verdict; read it. A
             // pair it has not judged yet keeps the old side rule and is asked again next time (not cached).
             var aJudged = Il2Cpp.GroupHostile(groupA, playerB);
@@ -1575,6 +1584,10 @@ public partial class DormancySystem
             if (aJudged == null && bJudged == null) return !(a.IsSavage && b.IsSavage);
             var aHatesB = aJudged == true;
             var bHatesA = bJudged == true;
+#else
+            var aHatesB = groupA.IsPlayerEnemy(playerB);
+            var bHatesA = groupB.IsPlayerEnemy(playerA);
+#endif
             var hostile = aHatesB || bHatesA;
             _hostilityCache[key] = hostile;
 
@@ -1766,7 +1779,11 @@ public partial class DormancySystem
                 {
                     foreach (var sight in weapon.GetItemComponentsInChildren<SightComponent>(false))
                     {
+#if SPT5
                         if (sight.Item?.Template?.ParentId is not { HasValue: true } parent || parent.Value.ToString() != SpecialScopeParentId) continue;
+#else
+                        if (sight.Item?.Template?.ParentId?.ToString() != SpecialScopeParentId) continue;
+#endif
                         has = true;
                         break;
                     }
@@ -2417,8 +2434,14 @@ public partial class DormancySystem
     {
         // SPT 5.0 port: 1.3.5's WeaponSoundPlayer has no Tail/TailSilenced banks.
         return sound.IsSilenced
+#if SPT5
             ? (sound.BodySilenced != null ? sound.BodySilenced : sound.Body)
             : sound.Body;
+#else
+            ? (sound.BodySilenced != null ? sound.BodySilenced
+                : sound.Body != null ? sound.Body : sound.TailSilenced)
+            : (sound.Body != null ? sound.Body : sound.Tail);
+#endif
     }
 
     /// <summary>Debug-level description of one side of a ghost fight: who fires what, through which
@@ -3000,7 +3023,9 @@ public partial class DormancySystem
             wakePose.RestoreIfMoved("native patrol resume");
             bot.PostActivate();
             wakePose.RestoreIfMoved("native post activation");
+#if BOT_FIXES
             wakePose.SyncSteering(bot);
+#endif
             if (native) NativeGhostSystem.ResyncAfterWake(bot);
         }
         catch (System.Exception e)

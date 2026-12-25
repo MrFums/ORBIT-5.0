@@ -3,7 +3,6 @@ using Comfort.Common;
 using EFT;
 using HarmonyLib;
 using Orbit.Core;
-using SPTushonka.Reflection.Patching;
 
 namespace Orbit.Patches;
 
@@ -59,6 +58,7 @@ public class ExfilLayerBypassPatch : ModulePatch
     }
 }
 
+#if SPT5
 /// <summary>
 /// Disables BSG's LootPatrol for ORBIT bots. 4.1 strips the layer by name through BigBrain; 1.3.5 renamed it
 /// ("LootPatrolExtended"), and BigBrain misses layers the game adds after the brain's Activate. Bots ORBIT does not
@@ -80,6 +80,7 @@ public class LootPatrolBypassPatch : ModulePatch
         return false;
     }
 }
+#endif
 
 /// <summary>Disables BSG's PtrlBirdEye for ORBIT bots — it breaks Goons squad cohesion.</summary>
 public class PtrlBirdEyeBypassPatch : ModulePatch

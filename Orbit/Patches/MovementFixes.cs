@@ -4,7 +4,6 @@ using Comfort.Common;
 using EFT;
 using HarmonyLib;
 using Orbit.Core;
-using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace Orbit.Patches;
@@ -129,9 +128,13 @@ public class ManualFixedUpdateSkipPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
+#if SPT5
         // SPT 5.0: BotMover.ManualFixedUpdate is inlined on 1.3.5 (CallerCount 0). Its body was MovePlayer() plus the
         // navmesh snap-back; MovePlayer (CallerCount 3) is the part that moves the player, so skip that instead.
         return typeof(BotMover).GetMethod(nameof(BotMover.MovePlayer));
+#else
+        return typeof(BotMover).GetMethod(nameof(BotMover.ManualFixedUpdate));
+#endif
     }
 
     [PatchPrefix]

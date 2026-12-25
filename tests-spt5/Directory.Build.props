@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <OrbitTestSptRoot Condition="'$(SPT_ROOT)' != ''">$(SPT_ROOT)</OrbitTestSptRoot>
+    <OrbitTestSptRoot Condition="'$(OrbitTestSptRoot)' == ''">$(MSBuildThisFileDirectory)../refs/4.1</OrbitTestSptRoot>
+    <OrbitTestFikaDll Condition="'$(FIKA_DLL)' != ''">$(FIKA_DLL)</OrbitTestFikaDll>
+    <OrbitTestFikaDll Condition="'$(OrbitTestFikaDll)' == ''">$(OrbitTestSptRoot)/BepInEx/plugins/Fika/Fika.Core.dll</OrbitTestFikaDll>
+    <OrbitTestServerDll Condition="'$(ORBIT_SERVER_DLL)' != ''">$(ORBIT_SERVER_DLL)</OrbitTestServerDll>
+    <OrbitTestServerDll Condition="'$(OrbitTestServerDll)' == ''">$(OrbitTestSptRoot)/SPT_Runtime/user/mods/ORBIT/Orbit.Server.dll</OrbitTestServerDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)HarnessPaths.cs" Link="HarnessPaths.cs" />
+    <!-- SPT 5.0 port: ORBIT helpers the ported sources use, and doubles for their IL2CPP/SPTushonka dependencies. -->
+    <Compile Include="$(MSBuildThisFileDirectory)PortDoubles/*.cs" Link="PortDoubles/%(Filename)%(Extension)" />
+    <Compile Include="$(MSBuildThisFileDirectory)SharedHelpers/OrbitHelperDoubles.cs;$(MSBuildThisFileDirectory)SharedHelpers/OrbitSingletonDouble.cs" Link="SharedHelpers/%(Filename)%(Extension)" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Orbit/Helpers/Same.cs" Link="PortHelpers/Same.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Orbit/Helpers/GameTable.cs" Link="PortHelpers/GameTable.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Orbit/Helpers/MapVariants.cs" Link="PortHelpers/MapVariants.cs" Condition="'$(MSBuildProjectName)' == 'ExtractionHarness'" />
+  </ItemGroup>
+</Project>

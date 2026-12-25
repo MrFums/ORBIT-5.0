@@ -119,7 +119,7 @@ public sealed partial class NativeGhostSystem
     internal static string ActionName(BotLogicDecision decision) => CustomAction(decision) ?? decision.ToString();
 
     internal static void RefreshPeacefulDecision(AICoreStrategy<BotLogicDecision> strategy,
-        ref Il2CppSystem.Nullable<AICoreActionResult<BotLogicDecision, CoreActionResultParams>> result)
+        ref NextAction result)
     {
         if (strategy?.TryCast<BaseBrain>() is not { } brain || result == null || !result.HasValue) return;
         var bot = brain._owner;
@@ -132,12 +132,11 @@ public sealed partial class NativeGhostSystem
         // Ask the active layer for its own decision during the normal brain tick, before node execution.
         var fresh = brain.CurLayerInfo.GetDecision();
         if ((int)fresh.Action >= 9000) return;
-        result = new Il2CppSystem.Nullable<AICoreActionResult<BotLogicDecision, CoreActionResultParams>>(fresh);
+        result = Il2Cpp.Action(fresh);
         Log.Info($"NATIVE GHOST DECISION: {bot.Profile.Nickname} refreshed stale SAIN action in {NativeGhostPartisan.Layer(bot)} to {fresh.Action}");
     }
 
     // 4.1 returned a C# nullable; the 5.0 brain returns an IL2CPP Nullable, and "no decision" is an empty one.
-    private static Il2CppSystem.Nullable<AICoreActionResult<BotLogicDecision, CoreActionResultParams>> NoDecision() => new Il2CppSystem.Nullable<AICoreActionResult<BotLogicDecision, CoreActionResultParams>>();
 
     internal static bool CanRetainEnemy(BotOwner bot)
         => NativeGhostPartisan.CanRetainEnemy(bot) || NativeGhostIsb.CanRetainEnemy(bot);
@@ -548,7 +547,7 @@ public sealed partial class NativeGhostSystem
     }
 
     public static void GuardDecision(AICoreStrategy<BotLogicDecision> strategy,
-        ref Il2CppSystem.Nullable<AICoreActionResult<BotLogicDecision, CoreActionResultParams>> result)
+        ref NextAction result)
     {
         if (strategy?.TryCast<BaseBrain>() is not { } brain || brain._owner == null || !Sleepers.TryGetValue(brain._owner, out var state)) return;
         if (result == null || !result.HasValue) return;
@@ -556,18 +555,18 @@ public sealed partial class NativeGhostSystem
         if (decision != BotLogicDecision.deadBody && NativeGhostCorpse.HasPendingTransfer(state.Bot))
         {
             RequestWake(state, "native interaction requires its body: native-corpse-decision-change");
-            result = NoDecision();
+            result = Il2Cpp.NoAction();
             return;
         }
         if (decision != BotLogicDecision.goToLootPointNode && NativeGhostLoot.HasPendingTransfer(state.Bot))
         {
             RequestWake(state, "native interaction requires its body: native-loot-decision-change");
-            result = NoDecision();
+            result = Il2Cpp.NoAction();
             return;
         }
         if (decision == BotLogicDecision.heal && RetainSimulatedHealing(state))
         {
-            result = NoDecision();
+            result = Il2Cpp.NoAction();
             return;
         }
         var customAction = CustomAction(decision);
@@ -600,16 +599,16 @@ public sealed partial class NativeGhostSystem
             RequestWake(state, $"action requires its body: {CustomAction(decision) ?? decision.ToString()}"
                 + (bodyReason != null ? " bodyReason=" + bodyReason : "")
                 + (decision == BotLogicDecision.warnPlayer ? " " + NativeGhostWarning.Snapshot(state.Bot) : ""));
-            result = NoDecision(); // BigBrain must not start or tick an unsupported action on an inactive body.
+            result = Il2Cpp.NoAction(); // BigBrain must not start or tick an unsupported action on an inactive body.
             return;
         }
         var name = CustomAction(decision) ?? decision.ToString();
-        if (state.Hearing != null) { result = NoDecision(); return; }
+        if (state.Hearing != null) { result = Il2Cpp.NoAction(); return; }
         if (decision == BotLogicDecision.warnPlayer)
         {
             // Never let BigBrain start/tick the physical warning node on an inactive body.
             // Admission above is read-only: resolve only after the whole group actually sleeps.
-            result = NoDecision();
+            result = Il2Cpp.NoAction();
             CancelMoveOrder(state.Bot.Mover);
             state.Bot.Mover.ActualPathController.Stop();
             state.Bot.Mover.IsMoving = false;

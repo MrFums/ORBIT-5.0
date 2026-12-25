@@ -2,10 +2,7 @@ using Orbit.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Orbit.Zones;
-using SPTushonka.Common.Http;
 
 namespace Orbit.Systems;
 
@@ -14,7 +11,7 @@ public partial class WaypointSystem
     private Dictionary<string, string> CollectNativeZoneFloors()
     {
         var result = new Dictionary<string, string>();
-        var hasCatalog = !string.IsNullOrEmpty(_mapId) && FloorCatalog.For(_mapId) != null;
+        var hasCatalog = !string.IsNullOrEmpty(_zoneKey) && FloorCatalog.For(_zoneKey) != null;
         foreach (var zone in _botsController.BotSpawner._allBotZones)
         {
             if (zone == null) continue;
@@ -48,19 +45,19 @@ public partial class WaypointSystem
                         }
                     }
                 }
-            var floors = NativeFloorResolver.Resolve(_mapId, points);
+            var floors = NativeFloorResolver.Resolve(_zoneKey, points);
             result[zone.name] = floors;
-            if (floors == null) Log.Warning($"ZONE NATIVE: map={_mapId} zone={zone.name} floors=unknown points={points.Count}");
-            else Log.Info($"ZONE NATIVE: map={_mapId} zone={zone.name} floors={floors} points={points.Count}");
+            if (floors == null) Log.Warning($"ZONE NATIVE: map={_zoneKey} zone={zone.name} floors=unknown points={points.Count}");
+            else Log.Info($"ZONE NATIVE: map={_zoneKey} zone={zone.name} floors={floors} points={points.Count}");
         }
         if (!hasCatalog)
         {
-            Log.Info($"ZONE NATIVE: map={_mapId} editor sync skipped (no floor catalog)");
+            Log.Info($"ZONE NATIVE: map={_zoneKey} editor sync skipped (no floor catalog)");
             return result;
         }
         // Only immutable JSON crosses to the HTTP continuation; no Unity objects on background threads.
         _ = ReportNativeZoneFloors(OrbitJson.Serialize(new
-            { MapId = _mapId, CatalogRevision = FloorCatalog.RevisionFor(_mapId), Floors = result }));
+            { MapId = _zoneKey, CatalogRevision = FloorCatalog.RevisionFor(_zoneKey), Floors = result }));
         return result;
     }
 

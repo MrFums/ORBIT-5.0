@@ -303,10 +303,16 @@ public partial class WaypointSystem
         if (IsSquadIslanded(entity))
         {
             var currentCell = _cells[requestCoords.x, requestCoords.y];
+#if BOT_FIXES
             if (currentCell.HasWaypoints)
                 foreach (var point in SearchCell(search, entity, requestCoords))
                 { yield return point; if (point != null) yield break; }
             Log.Debug($"{entity} pinned to cell {requestCoords} but it has nothing left: widening to the neighbour scan");
+#else
+            if (!currentCell.HasWaypoints) yield break;
+            foreach (var point in SearchCell(search, entity, requestCoords)) yield return point;
+            yield break;
+#endif
         }
 
         var questPull = Vector2.zero;

@@ -4,7 +4,6 @@ using System.Reflection;
 using EFT;
 using HarmonyLib;
 using Orbit.Systems;
-using SPTushonka.Reflection.Patching;
 
 namespace Orbit.Patches;
 

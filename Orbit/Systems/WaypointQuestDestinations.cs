@@ -5,14 +5,11 @@ using Comfort.Common;
 using EFT;
 using EFT.Interactive;
 using EFT.Quests;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Orbit.Entities;
 using ServerConfig = Orbit.Helpers.ServerConfig;
 using Orbit.Navigation;
 using Orbit.Quests;
 using Orbit.Sain;
-using SPTushonka.Common.Http;
 using UnityEngine;
 
 namespace Orbit.Systems;
@@ -81,6 +78,7 @@ public partial class WaypointSystem
             _lateTriggers.Clear();
             _lateTriggers = null;
         }
+#if BOT_FIXES
     }
 
     // SPT 5.0: loot spawns after the builtin gather (see WaypointGatherer.CollectLateContainer). Index it from
@@ -149,6 +147,7 @@ public partial class WaypointSystem
         }
         if (_lateContainers.Count == 0 && _lateLooseItems.Count == 0)
             Log.Info($"Loot indexed after the loot spawn (pass {_lateLootScans}): {_lateContainersAdded} containers, {_lateLooseAdded} loose items in total");
+#endif
     }
 
     private void LoadQuestDestinations()

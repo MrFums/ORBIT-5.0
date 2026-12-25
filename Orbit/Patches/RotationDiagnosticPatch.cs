@@ -8,7 +8,6 @@ using HarmonyLib;
 using Orbit.Core;
 using Orbit.Helpers;
 using Orbit.Systems;
-using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace Orbit.Patches;

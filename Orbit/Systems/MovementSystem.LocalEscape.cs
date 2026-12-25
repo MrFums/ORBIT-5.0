@@ -10,6 +10,7 @@ namespace Orbit.Systems;
 // Shared by spawn and later travel recovery, so neither can skip an unfinished nearby search.
 internal sealed class LocalEscapeSearch
 {
+#if BOT_FIXES
     internal bool Active, Complete, HasBest, HasWeak, WithoutObjective;
     internal Vector3 Origin, Best, Weak;
     internal float BestDistance, WeakDistance, LastUsed, CompletedAt;
@@ -18,6 +19,14 @@ internal sealed class LocalEscapeSearch
     internal int Cursor, ReferenceCount, StrongCount;
     internal readonly Vector3[] References = new Vector3[5];
     internal void Reset() { Active = Complete = HasBest = HasWeak = WithoutObjective = false; Cursor = ReferenceCount = StrongCount = 0; }
+#else
+    internal bool Active, Complete, HasBest, WithoutObjective;
+    internal Vector3 Origin, Best;
+    internal float BestDistance, LastUsed, CompletedAt;
+    internal int Cursor, ReferenceCount;
+    internal readonly Vector3[] References = new Vector3[3];
+    internal void Reset() { Active = Complete = HasBest = false; Cursor = ReferenceCount = 0; }
+#endif
 }
 
 public partial class MovementSystem
@@ -83,6 +92,7 @@ public partial class MovementSystem
             CancelSpawnWaypointSearch(agent);
             ReplanOrphanedLoot(agent);
             Log.Info($"{agent} RESCUE VERIFY: no-progress objective={goal?.Id ?? -1} status={objective?.Status} travelled={progress.Distance:F1}m failures={progress.Failures} retryIn={delay:F0}s");
+#if BOT_FIXES
             // Why a rescued bot still has nothing to do: the squad's dispatch state, from the bot's side.
             var squad = agent.Squad;
             if (squad != null)
@@ -90,6 +100,7 @@ public partial class MovementSystem
                     + $"squadObjective={squad.Objective.Location?.Id ?? -1} dispatchFailures={squad.ConsecutiveDispatchFailures} "
                     + $"unreachable={_waypointSystem?.SquadUnreachableCount(squad) ?? -1} completed={squad.CompletedPoiIds.Count} "
                     + $"memberBlocks={agent.AccessRejectedPoiIds.Count} active={agent.IsActive}");
+#endif
         }
     }
 
@@ -132,8 +143,10 @@ public partial class MovementSystem
         search.Origin = agent.Position;
         // The objective remains useful when reachable, but it is not the only proof of an onward route.
         if (objective.HasValue) AddEscapeReference(search, objective.Value, true);
+#if BOT_FIXES
         AddWaypointReferences(search);
         search.StrongCount = search.ReferenceCount;
+#endif
         foreach (var human in _humanPlayers)
             if (human?.HealthController is { IsAlive: true }) AddEscapeReference(search, human.Position);
         // Use the nearest sampled external group as another reference. The human can itself be on
@@ -153,6 +166,7 @@ public partial class MovementSystem
         if (nearest != null) AddEscapeReference(search, nearest.Position);
     }
 
+#if BOT_FIXES
     // SPT 5.0 [2026-12-09]: a landing that only reaches another bot can be one more cut-off patch (Labs: bots hopped
     // 2-6 m again and again, never getting an objective). The two nearest waypoints 15-60 m away, on about the same
     // floor, are places the squad can actually be sent to; a landing that reaches one of them is preferred.
@@ -167,17 +181,23 @@ public partial class MovementSystem
         if (_escapeWaypointRefs.Count == 0) NearestWaypointPositions(search.Origin, _escapeWaypointRefs, 2);
         for (var i = 0; i < _escapeWaypointRefs.Count; i++) AddEscapeReference(search, _escapeWaypointRefs[i], true);
     }
+#endif
 
     private bool ClearEscapeLanding(Agent agent, Vector3 point)
     {
         if (DangerZones.IsInside(point) || BotLandingGuard.IsRejected(agent.Bot, point)
+#if BOT_FIXES
             || agent.Stuck.Recovery.RecentlyRescuedAt(point) || HopCrossesWall(agent.Position, point)
             || !IsRescueDestinationHidden(point)) return false;
+#else
+            || agent.Stuck.Recovery.RecentlyRescuedAt(point) || !IsRescueDestinationHidden(point)) return false;
+#endif
         if (_recoveryAgents != null)
             foreach (var other in _recoveryAgents)
                 if (other != agent && other?.Player?.HealthController is { IsAlive: true }
                     && (other.Position - point).sqrMagnitude < 1.5f * 1.5f) return false;
         return true;
+#if BOT_FIXES
     }
 
     // SPT 5.0 [2026-12-08]: a short rescue hop must not pass through a wall, fence or gate. On Customs a bot jammed
@@ -195,6 +215,7 @@ public partial class MovementSystem
         if (dx * dx + dz * dz > WallCheckRange * WallCheckRange || Mathf.Abs(to.y - from.y) > 1f) return false;
         return Physics.Linecast(from + Vector3.up * .9f, to + Vector3.up * .9f, RescueWallMask, QueryTriggerInteraction.Ignore)
             || Physics.Linecast(from + Vector3.up * 1.4f, to + Vector3.up * 1.4f, RescueWallMask, QueryTriggerInteraction.Ignore);
+#endif
     }
 
     private EscapeResult TryNearbyEscape(Agent agent, Vector3? objective, out Vector3 destination)
@@ -260,21 +281,37 @@ public partial class MovementSystem
                 else if (!ClearEscapeLanding(agent, point)) rejectedSafety++;
                 else
                 {
+#if BOT_FIXES
                     var connected = -1;
+#else
+                    var connected = false;
+#endif
                     for (var i = 0; i < search.ReferenceCount; i++)
                     {
+#if BOT_FIXES
                         // A weak (body-only) landing is already held: only a strong reference can improve on it.
                         if (i >= search.StrongCount && search.HasWeak) break;
+#endif
                         _escapePaths++;
+#if BOT_FIXES
                         if (IsPathCompleteForAgent(agent, point, search.References[i])) { connected = i; break; }
+#else
+                        if (IsPathComplete(point, search.References[i])) { connected = true; break; }
+#endif
                     }
+#if BOT_FIXES
                     if (connected < 0) rejectedRoute++;
+#else
+                    if (!connected) rejectedRoute++;
+#endif
                     else if (!BotGroundPlacement.TryResolve(agent.Player, point, out _, out _)) rejectedGround++;
                     else
                     {
                         var d = delta.sqrMagnitude;
+#if BOT_FIXES
                         if (connected < search.StrongCount)
                         {
+#endif
                             if (!search.HasBest || d < search.BestDistance)
                             {
                                 search.HasBest = true;
@@ -282,6 +319,7 @@ public partial class MovementSystem
                                 search.BestDistance = d;
                             }
                         }
+#if BOT_FIXES
                         else if (!search.HasWeak || d < search.WeakDistance)
                         {
                             search.HasWeak = true;
@@ -289,13 +327,16 @@ public partial class MovementSystem
                             search.WeakDistance = d;
                         }
                     }
+#endif
                 }
             }
             // Finish the ring before choosing its nearest actual landing, including snapped points.
             if (search.Cursor % 8 == 0 && search.HasBest)
             {
                 destination = search.Best;
+#if BOT_FIXES
                 Log.Info($"{agent} RESCUE LANDING: reaches a waypoint or the objective at {destination} strongRefs={search.StrongCount}/{search.ReferenceCount}");
+#endif
                 return EscapeResult.Found;
             }
         }
@@ -303,6 +344,7 @@ public partial class MovementSystem
         {
             search.Complete = true;
             search.CompletedAt = Time.time;
+#if BOT_FIXES
             // No landing reaches a place the bot can be sent to: fall back to one that reaches another body,
             // as before. Only once, so the next search starts from scratch.
             if (search.HasWeak)
@@ -312,6 +354,7 @@ public partial class MovementSystem
                 Log.Info($"{agent} RESCUE LANDING: weak (reaches only another body, no waypoint) at {destination} strongRefs={search.StrongCount}/{search.ReferenceCount}");
                 return EscapeResult.Found;
             }
+#endif
         }
         if (sampled > 0)
             Log.Debug($"{agent} local escape search: next={search.Cursor}/{EscapeCandidateCount} sampled={sampled} surface={rejectedSurface} safety={rejectedSafety} route={rejectedRoute} ground={rejectedGround} complete={search.Complete}");

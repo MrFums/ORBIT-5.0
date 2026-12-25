@@ -1,0 +1,33 @@
+<Project>
+
+  <!-- One codebase for two versions of SPT. Which one is built: -p:Spt=5.0 (when nothing is said) or -p:Spt=4.1.
+       build.ps1 builds both. In the code that's #if SPT5 / #if SPT41; a file for one version only has it in its name
+       (OrbitJson.Spt5.cs, OrbitJson.Spt41.cs) and the build leaves the other one's out. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Orbit' Or '$(MSBuildProjectName)' == 'Orbit.Server' Or '$(MSBuildProjectName)' == 'Orbit.Fika'">
+    <Spt Condition="'$(Spt)' == ''">5.0</Spt>
+    <SptIs5 Condition="'$(Spt)' == '5.0'">true</SptIs5>
+    <SptIs41 Condition="'$(Spt)' == '4.1'">true</SptIs41>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+
+    <SptBuild>$(Spt)</SptBuild>
+    <SptBuild Condition="'$(SptIs41)' == 'true' And '$(BotFixes)' == 'true'">4.1-fixes</SptBuild>
+
+    <!-- each version's build in a folder of its own, so neither is ever made from the other's leftovers -->
+    <BaseIntermediateOutputPath>$(MSBuildProjectDirectory)/obj/$(SptBuild)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+    <OutputPath>$(MSBuildProjectDirectory)/bin/$(SptBuild)/$(Configuration)/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+
+    <!-- your SPT folders: spt-path.txt (5.0) and spt41-path.txt (4.1), both gitignored, or -p:SPTPath=D:\SPT -->
+    <SptPathFile Condition="'$(SptIs5)' == 'true'">$(MSBuildThisFileDirectory)spt-path.txt</SptPathFile>
+    <SptPathFile Condition="'$(SptIs41)' == 'true'">$(MSBuildThisFileDirectory)spt41-path.txt</SptPathFile>
+    <SPTPath Condition="'$(SPTPath)' == '' And Exists('$(SptPathFile)')">$([System.IO.File]::ReadAllText('$(SptPathFile)').Trim())</SPTPath>
+
+    <!-- no PDB and no build paths in the shipped DLLs -->
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/_/</PathMap>
+  </PropertyGroup>
+
+</Project>

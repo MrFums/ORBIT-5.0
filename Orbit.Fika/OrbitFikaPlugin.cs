@@ -26,8 +26,13 @@ public class OrbitFikaPlugin : IDisposable
 {
     public const string PluginGuid = "com.chazut.orbit.fika";
     public const string PluginName = "ORBIT Fika Bridge";
+#if SPT5
     public const string PluginVersion = "1.0.0"; // follows ORBIT (built into ORBIT.dll since ORBIT for SPT 5.0 1.0.0)
     public const string ReleaseVersion = "1.0.0";
+#else
+    public const string PluginVersion = "1.3.0";
+    public const string ReleaseVersion = "1.3.0";
+#endif
     private DoorSyncBridge _doors;
     private ScopeSyncBridge _scopes;
     private WorldSyncBridge _world;
@@ -237,12 +242,14 @@ public class OrbitFikaPlugin : IDisposable
         }
     }
 
+#if SPT5
     // SPT 5.0 port: 4.1's GameWorld.GetAlivePlayerBridgeByProfileID is gone: find the player, then its bridge by raid id.
     private static IObserverToPlayerBridge AliveBridge(GameWorld world, string profileId)
     {
         var player = world?.GetAlivePlayerByProfileID(profileId);
         return player == null ? null : world.GetAlivePlayerBridgeByRaidID(player.PlayerId);
     }
+#endif
 
     private static WeaponSoundPlayer WeaponSoundFromProfile(GameWorld gameWorld, string profileId)
     {
@@ -250,7 +257,11 @@ public class OrbitFikaPlugin : IDisposable
         {
             return string.IsNullOrEmpty(profileId)
                 ? null
+#if SPT5
                 : AliveBridge(gameWorld, profileId)?.WeaponSoundPlayer;
+#else
+                : gameWorld.GetAlivePlayerBridgeByProfileID(profileId)?.WeaponSoundPlayer;
+#endif
         }
         catch
         {

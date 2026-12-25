@@ -16,7 +16,9 @@ public class LookSystem
 {
     private const float MoveLookAheadDistSqr = 1.5f;
     private const float MoveTargetProxmityDistSqr = 1f;
+#if BOT_FIXES
     private const float MinWalkSpeedSqr = .3f * .3f;
+#endif
 
     public static void Update(List<Agent> liveAgents)
     {
@@ -31,12 +33,14 @@ public class LookSystem
                 continue;
             }
 
+#if BOT_FIXES
             // Post-combat hold: keep the facing SAIN left, so a quick SAIN -> ORBIT -> SAIN hand-back shows nothing.
             if (Time.time < agent.PostCombatHoldUntil)
             {
                 agent.Movement.SquadTravel.Suspend();
                 continue;
             }
+#endif
 
             // Dormant body: Steering lives on the disabled GameObject, and a sleeper has no gaze to fake.
             if (agent.IsDormant)
@@ -49,6 +53,7 @@ public class LookSystem
                 continue;
 
             if (!movement.HasPath || (movement.Path[^1] - agent.Position).sqrMagnitude <= MoveTargetProxmityDistSqr)
+#if BOT_FIXES
                 continue;
 
             // Face along the path only while walking. A bot standing on a path it isn't following (looting, healing,
@@ -57,6 +62,7 @@ public class LookSystem
             var velocity = agent.Player?.Velocity ?? Vector3.zero;
             velocity.y = 0f;
             if (velocity.sqrMagnitude < MinWalkSpeedSqr)
+#endif
                 continue;
 
             var fwdPoint = PathHelper.CalcForwardPoint(movement.Path, agent.Position, movement.CurrentCorner, MoveLookAheadDistSqr);

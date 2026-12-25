@@ -21,9 +21,13 @@ public static class RigScorer
         var cellsScore = cells * CellWeight;
 
         var armor = rig.GetItemComponent<ArmorComponent>();
+#if BOT_FIXES
         // SPT 5.0 [2026-12-08]: the class sits on the plates and inserts (ArmorScorer.EffectiveClass).
         var armorClass = armor != null ? ArmorScorer.EffectiveClass(rig, out _, out _) : 0;
         var armorClassScore = armorClass * ArmorClassWeight;
+#else
+        var armorClassScore = armor != null ? armor.ArmorClass * ArmorClassWeight : 0f;
+#endif
 
         var price = ItemPriceLookup.GetPrice(rig);
         var priceTie = price * PriceTieBreakerWeight;
@@ -31,7 +35,11 @@ public static class RigScorer
         var total = cellsScore + armorClassScore + priceTie;
 
         if (!string.IsNullOrEmpty(logTag))
+#if BOT_FIXES
             Orbit.Log.Debug($"RigScorer[{logTag}] {rig.LocalizedName()}: cells={cells} armorClass={armorClass} → cellsScore={cellsScore:F1} armorScore={armorClassScore:F1} priceTie={priceTie:F1} = {total:F1}");
+#else
+            Orbit.Log.Debug($"RigScorer[{logTag}] {rig.LocalizedName()}: cells={cells} armorClass={(armor?.ArmorClass ?? 0)} → cellsScore={cellsScore:F1} armorScore={armorClassScore:F1} priceTie={priceTie:F1} = {total:F1}");
+#endif
 
         return total;
     }

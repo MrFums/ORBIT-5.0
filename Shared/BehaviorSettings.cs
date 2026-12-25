@@ -53,7 +53,12 @@ public sealed class MapBehaviorOverride
     };
 
     public static MapBehaviorOverride Resolve(Dictionary<string, MapBehaviorOverride> maps,
-        string mapId, MapBehaviorOverride global) => global.Overlay(Find(maps, mapId));
+        string mapId, string variantKey, MapBehaviorOverride global)
+    {
+        var result = global.Overlay(Find(maps, mapId));
+        return string.Equals(mapId, variantKey, StringComparison.OrdinalIgnoreCase)
+            ? result : result.Overlay(Find(maps, variantKey));
+    }
 
     private static MapBehaviorOverride Find(Dictionary<string, MapBehaviorOverride> maps, string key)
     {

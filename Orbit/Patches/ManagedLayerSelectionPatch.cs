@@ -5,16 +5,20 @@ using System.Reflection;
 using System.Reflection.Emit;
 using EFT;
 using HarmonyLib;
-using SPTushonka.Reflection.Patching;
 
 namespace Orbit.Patches;
 
+#if SPT5
 // Filter eligibility before BigBrain starts a layer or runs its decision. Keep its priority
 // ordering, transitions and custom wrappers (including those belonging to other mods) intact.
 // SPT 5.0 port: SPTushonka's ModulePatch has no transpilers, so this is patched with Harmony directly.
 // The target is BigBrain's managed prefix, so a transpiler still works here (unlike on game methods).
 internal static class ManagedLayerSelectionPatch
+#else
+internal sealed class ManagedLayerSelectionPatch : ModulePatch
+#endif
 {
+#if SPT5
     internal static void Enable()
     {
         // Official BigBrain 2.x leaves the game's layer selection (AICoreStrategy.Update) alone, so there is
@@ -30,6 +34,12 @@ internal static class ManagedLayerSelectionPatch
         new Harmony("orbit.managed-layer-selection").Patch(target,
             transpiler: new HarmonyMethod(typeof(ManagedLayerSelectionPatch), nameof(Transpile)));
     }
+#else
+    protected override MethodBase GetTargetMethod()
+        => AccessTools.Method(AccessTools.TypeByName("DrakiaXYZ.BigBrain.Patches.BotBaseBrainUpdatePatch"), "PatchPrefix");
+
+    [PatchTranspiler]
+#endif
 
     public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
     {
@@ -63,6 +73,7 @@ internal static class ManagedLayerSelectionPatch
             || (!Plugin.TacticalHandoff.Standalone && (layer.TryCast<AvoidDangerLayer>() != null || layer.TryCast<BoarAvoidDangerLayer>() != null))) && layer.ShallUseNow();
 }
 
+#if SPT5
 /// <summary>
 /// Official BigBrain 2.x: layer selection is the game's own AICoreStrategy.Update. For brains ORBIT manages,
 /// this prefix runs the same priority walk BigBrain 1.x did, with ORBIT's eligibility filter; every other
@@ -102,3 +113,4 @@ public class ManagedLayerSelectionDirectPatch : ModulePatch
         return false;
     }
 }
+#endif

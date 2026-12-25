@@ -18,8 +18,10 @@ namespace Orbit.Looting;
 
 public partial class OrbitLootHandler : MonoBehaviour, ILootHandler
 {
+#if SPT5
     // SPT 5.0: injected into IL2CPP (registered in Plugin.Load).
     public OrbitLootHandler(System.IntPtr pointer) : base(pointer) { }
+#endif
     // Fallback per-slot threshold for bots without an archetype-resolved value (PlayerScavs, or PMCs while
     // SAIN attach is pending).
     internal const float DefaultMinPickupPrice = 5000f;
@@ -246,7 +248,11 @@ public partial class OrbitLootHandler : MonoBehaviour, ILootHandler
         try
         {
             CheckSession(ct);
+#if BOT_FIXES
             await WaitInventoryAvailableAsync(ct);
+#else
+            EnsureInventoryAvailable(ct);
+#endif
             if (!DormantMode)
             {
                 FreezeBotForLootSession();
@@ -340,7 +346,11 @@ public partial class OrbitLootHandler : MonoBehaviour, ILootHandler
         if (!HasLiveOwner || loot == null) return;
         try
         {
+#if BOT_FIXES
             LootLook.Face(_bot, loot.transform.position);
+#else
+            _bot.Steering?.LookToPoint(loot.transform.position);
+#endif
         }
         catch (System.Exception e)
         {
@@ -372,11 +382,13 @@ public partial class OrbitLootHandler : MonoBehaviour, ILootHandler
         try
         {
             if (!HasLiveOwner || DormantMode) return;
+#if BOT_FIXES
             // SPT 5.0 [seen 2026-12-06, Interchange + Factory]: when the raid ends, the game cancels running loot
             // sessions while it tears the bots down, and the native BotOwner.SetPose then threw a
             // NullReferenceException (caught, logged as a warning). There is nothing to resume once the raid stops.
             var game = Singleton<AbstractGame>.Instance;
             if (game == null || game.Status is GameStatus.Stopping or GameStatus.Stopped) return;
+#endif
             var agent = OrbitSingleton<BotRoster>.Instance?.GetAgent(_bot);
             // Cancellation can finish after combat or Ghost has taken ownership of the body.
             // The layer handoff already released our mover pause; leave the new owner's state alone.
@@ -435,6 +447,7 @@ public partial class OrbitLootHandler : MonoBehaviour, ILootHandler
         }, ct);
     }
 
+#if SPT5
     private async Task<bool> OpenPadlockedAsync(LootableContainer crate, CancellationToken ct)
     {
         using var body = _bodyGate.Enter(!DormantMode);
@@ -448,6 +461,7 @@ public partial class OrbitLootHandler : MonoBehaviour, ILootHandler
             else _bot.GetPlayer.ExecuteInteraction(crate, new InteractionResult(EInteractionType.Open));
         }, () => CheckSession(ct), ct);
     }
+#endif
 
     private async Task LootContainerAsync(LootableContainer container, CancellationToken ct, System.Func<bool> atCottageSafe)
     {
@@ -455,6 +469,7 @@ public partial class OrbitLootHandler : MonoBehaviour, ILootHandler
         var initialState = container.DoorState;
         Log.Debug($"OrbitLootHandler.Container({Nick}, {container.name}): door={initialState}, ItemOwner={(container.ItemOwner != null ? "yes" : "null")}");
 
+#if BOT_FIXES
         // SPT 5.0: a container the loot spawner never filled has no ItemOwner. Leave before opening it: the open
         // animation's coroutine fails on its (often disabled) GameObject, and there is nothing to take.
         if (atCottageSafe == null && container.ItemOwner?.RootItem == null)
@@ -463,11 +478,13 @@ public partial class OrbitLootHandler : MonoBehaviour, ILootHandler
             ReportInventoryFailure(ct, false);
             return;
         }
+#endif
 
         if (atCottageSafe != null)
         {
             bool opened = await OpenCottageSafeAsync(container, atCottageSafe, ct);
             Log.Info($"UNLOCK LOOT: {Nick} safe={container.Id} initial={initialState} state={container.DoorState} opened={opened}");
+#if SPT5
             if (!opened)
             {
                 ReportInventoryFailure(ct, false);
@@ -479,6 +496,7 @@ public partial class OrbitLootHandler : MonoBehaviour, ILootHandler
             // SPT 5.0 port: a padlocked crate. Unlocking it lets Pathing Fixes remove the padlock (shot sound from the bot's gun).
             bool opened = await OpenPadlockedAsync(container, ct);
             Log.Info($"PADLOCK LOOT: {Nick} crate={container.Id} state={container.DoorState} opened={opened}");
+#endif
             if (!opened)
             {
                 ReportInventoryFailure(ct, false);
@@ -494,8 +512,12 @@ public partial class OrbitLootHandler : MonoBehaviour, ILootHandler
         else if (container.DoorState != EDoorState.Open)
         {
             using var body = _bodyGate.Enter(!DormantMode);
+#if BOT_FIXES
             // An inactive (culled) container can't run the open coroutine; open it without the animation, as ghosts do.
             if (!DormantMode && container.gameObject.activeInHierarchy)
+#else
+            if (!DormantMode)
+#endif
             {
                 Log.Debug($"OrbitLootHandler.Container({Nick}, {container.name}): Interact(Open), waiting {ContainerOpenAnimMs}ms anim");
                 _bot.LootOpener.Interact(container, EInteractionType.Open);
@@ -881,9 +903,13 @@ public partial class OrbitLootHandler : MonoBehaviour, ILootHandler
             return;
         }
 
+#if SPT5
         // SPT 5.0 [2026-12-08]: PMC bodies report Side Savage too; a PMC carries a dogtag, a scav does not.
         var isPmc = corpse.Side == EPlayerSide.Bear || corpse.Side == EPlayerSide.Usec
             || inventoryEquipment.GetSlot(EquipmentSlot.Dogtag)?.ContainedItem != null;
+#else
+        var isPmc = corpse.Side == EPlayerSide.Bear || corpse.Side == EPlayerSide.Usec;
+#endif
         var lootableSlots = isPmc ? CorpseLootableSlotsPmc : CorpseLootableSlotsNonPmc;
         var corpseBelt = PackNStrapCompat.CorpseBelt(inventoryEquipment);
         _currentSourceRoot = inventoryEquipment;
@@ -1847,9 +1873,13 @@ public partial class OrbitLootHandler : MonoBehaviour, ILootHandler
         {
             if (compound.Slots != null)
                 foreach (var slot in compound.Slots)
+#if BOT_FIXES
                     // SPT 5.0 [2026-12-08]: a locked slot's item never comes out (soft armour inserts): the move
                     // failed and counted as "no room" (Customs: an Aramid insert with 34 cells free).
                     if (slot?.ContainedItem != null && !slot.Locked) list.Add(slot.ContainedItem);
+#else
+                    if (slot?.ContainedItem != null) list.Add(slot.ContainedItem);
+#endif
             if (compound.Grids != null)
                 foreach (var grid in compound.Grids)
                     if (grid?.Items != null)
